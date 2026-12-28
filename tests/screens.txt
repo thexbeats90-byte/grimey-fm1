@@ -4,6 +4,13 @@ wait 1500
 tap PLAY
 wait 2600
 shot buffalo.png
+tap ARP
+wait 1400
+shot chop.png
+tap SEQ
+wait 1400
+shot seq.png
+tap FX
 turn ALGO 1
 wait 4200
 shot loop.png

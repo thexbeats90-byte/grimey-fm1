@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* grimey-fm1's picture: a dead tree before the moon, another for each loop, and four crows on it, one a layer. A crow
+/* grimey-fm1's picture: a dead tree before the moon, another for each record, and four crows on it, one a layer. A crow
  * caws when its layer plays, flies off when it is muted and has a red eye when it is locked. 120 x 71 fat pixels. */
 #include "pixfont.h"
 #define SW 120
@@ -217,7 +217,7 @@ static void scene_step(int step)         /* a step began: the crows whose layers
 {
     int t;
     for (t = 0; t < NTRK; t++)
-        if (gr_note_at(t, step)) { sc.caw[t] = 4; if (gr_cut_at(step)) sc.flap[t] = 3; }
+        if (gr_note_at(t, step)) { sc.caw[t] = 4; if (t == L_STAB) sc.flap[t] = 4; }
 }
 
 /* the frame, into the canvas (240 x 142) */

@@ -4,7 +4,7 @@
 #include "engine.c"
 #include "scene.c"
 
-#define SET_MAGIC 0x47524D33u            /* "GRM3" */
+#define SET_MAGIC 0x47524D35u            /* "GRM5" */
 #define NSLOT 16
 #define NHIST 16
 typedef struct {
@@ -15,21 +15,24 @@ typedef struct {
 } settings_t;
 static settings_t set;
 
-static const char *const LAY[NLAY] = {"KEYS", "PAD", "LEAD", "HIT", "DUST"};
+static const char *const LAY[NLAY] = {"LOOP", "GHOST", "LEAD", "STAB", "DUST"};
 static const char *const STYLE[NSTYLE] = {"QUEENS", "BUFFALO", "LOOP", "BRUTAL"};
-static const char *const TIMBS[NTIMB] = {"RHODES", "PIANO", "STRINGS", "ORGAN", "BELL", "FLUTE", "CELESTE", "BRASS"};
-static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-static const char *const PARTS[NLAY + 1] = {"FULL", "KEYS", "PAD", "LEAD", "HIT", "DUST"};
+static const char *const GHOST[NGHOST] = {"REVERSE", "OCTAVE", "FREEZE", "ECHO"}, *const STAB[4] = {"STAB 1", "STAB 2", "STAB 3", "STAB 4"};
+static const char *const DUST[NDUST] = {"VINYL", "TAPE", "RAIN"};
+static const char *const PARTS[NLAY + 1] = {"FULL", "LOOP", "GHOST", "LEAD", "STAB", "DUST"};
 
-enum { PG_FX, PG_MIX, PG_SPACE, PG_GLOBAL };
-static const char *const KN[4][4] = {{"CUT", "WIDTH", "DRIVE", "WOW"}, {"KEYS", "PAD", "LEAD", "HIT"},
-                                     {"ECHO", "ROOM", "DUST", "CHOP"}, {"BPM", "SWING", "KEY", "BARS"}};
+enum { PG_FX, PG_ENV, PG_MIX, PG_LFO, PG_GLO, PG_ARP, PG_SEQ, PG_EDIT, NPAGE };
+static const char *const PAGE[NPAGE] = {"FX", "ENV", "MIX", "LFO", "GLOBAL", "CHOP", "SEQ", "EDIT"};
+static const char *const KN[NPAGE][4] = {{"CUT", "DRIVE", "ECHO", "ROOM"}, {"ATTACK", "LENGTH", "WIDTH", "LEVEL"},
+    {"LOOP", "GHOST", "LEAD", "STAB"}, {"WOW", "FLUTTER", "TREMOLO", "DUST"}, {"BPM", "SWING", "PITCH", "BARS"},
+    {"CHOP", "REPEAT", "REVERSE", "HOLES"}, {"STEP", "SLICE", "PLAY", "REPEAT"}, {"START", "TUNE", "LOW CUT", "LOCK"}};
 
 static struct {
     char msg[2][24];
     uint32_t msg_until, keys, btn;
     uint8_t note[NKEYS], nlay[NKEYS];    /* what each held key started */
     uint8_t page, redraw, push, dirty;   /* push: 1 hand the loop to the engine, 2 from its start */
+    uint8_t step;                        /* the slot the SEQ page edits */
     uint8_t combo;                       /* HOME or SAVE was used with another key: its release does nothing */
     loop_t hist[NHIST];
     uint32_t hn, hat;                    /* loops kept, and the one shown */
@@ -73,6 +76,7 @@ static void midi_in(void)                /* audio interrupt */
     int port;
     while (plat_midi_in(&pkt, &port)) {
         uint32_t st = pkt >> 8 & 0xF0u, d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu;
+        if (set.lay == L_LOOP) d1 = (d1 & 15u) | 2u << 5;         /* the pads, from a C */
         if (st == 0x90u && d2) gr_live_irq(set.lay, (int)d1, (int)d2);
         else if (st == 0x80u || st == 0x90u) gr_live_irq(set.lay, (int)d1, 0);
     }
@@ -119,12 +123,14 @@ static void hist_go(int d)
 
 static int loop_ok(const loop_t *l)
 {
+    const uint8_t *k;
     int i;
     for (i = 0; i < NLAY; i++)
-        if (l->level[i] > 100 || l->timb[i] >= NTIMB) return 0;
-    return l->style < NSTYLE && (l->bars == 1 || l->bars == 2 || l->bars == 4) && l->bpm >= 60 && l->bpm <= 120
-        && l->swing >= 50 && l->swing <= 66 && l->root < 12 && l->prog < NPROG && l->cut <= 100 && l->width <= 100
-        && l->drive <= 100 && l->wow <= 100 && l->echo <= 100 && l->room <= 100 && l->chop <= 100;
+        if (l->level[i] > 100 || l->timb[i] >= gr_ntimb(i)) return 0;
+    for (k = &l->cut; k <= &l->locut; k++)                /* the knobs, in a row */
+        if (*k > 100) return 0;
+    return l->style < NSTYLE && (l->bars == 1 || l->bars == 2 || l->bars == 4) && l->bpm >= 50 && l->bpm <= 120
+        && l->swing >= 50 && l->swing <= 66 && l->rec < NREC && l->pitch <= 24 && l->start < NSLICE;
 }
 
 void app_init(void)
@@ -135,16 +141,11 @@ void app_init(void)
         || set.octave < -2 || set.octave > 2 || !loop_ok(&set.now)) {
         set.magic = SET_MAGIC;
         set.octave = 0;
-        set.lay = L_KEYS;
+        set.lay = L_LOOP;
         set.used[0] = set.used[1] = 0;
         gr_defaults(&set.now);
         set.now.style = ST_BUFFALO;
-        gr_new(&set.now, 1u, 1);         /* the style's sound; the loop itself is this one, also in slot 1 */
-        set.now.gseed = 0xFE825EF2u;
-        set.now.seed[L_KEYS] = 0xCCD902E3u; set.now.seed[L_PAD] = 0x7C278081u; set.now.seed[L_LEAD] = 0x0ACB35DAu;
-        set.now.seed[L_HIT] = 0xE2783FA2u; set.now.seed[L_DUST] = 0x540DA1E4u;
-        set.now.root = 11; set.now.prog = 7; set.now.bpm = 65; set.now.swing = 60; set.now.bars = 4;
-        set.now.timb[L_KEYS] = T_PIANO; set.now.timb[L_PAD] = T_STRINGS; set.now.timb[L_LEAD] = T_CELESTE; set.now.timb[L_HIT] = T_STRINGS;
+        for (i = 1; i == 1 || set.now.rec != R_CELESTE; i++) gr_new(&set.now, (uint32_t)i, 1);
         set.slot[0] = set.now;
         set.used[0] = 1;
     }
@@ -182,44 +183,81 @@ static void new_loop(void)
 }
 
 /* ----------------------------------------------------------------- input --- */
-static uint8_t *knob(int page, int k, int *lo, int *hi)
+static uint8_t *knob(int page, int k, int *lo, int *hi)   /* what a knob holds; the SEQ page and LOCK have their own ways */
 {
     loop_t *l = &set.now;
-    uint8_t *const P[4][4] = {{&l->cut, &l->width, &l->drive, &l->wow},
-                              {&l->level[L_KEYS], &l->level[L_PAD], &l->level[L_LEAD], &l->level[L_HIT]},
-                              {&l->echo, &l->room, &l->level[L_DUST], &l->chop}, {&l->bpm, &l->swing, &l->root, &l->bars}};
+    uint8_t *const P[NPAGE][4] = {{&l->cut, &l->drive, &l->echo, &l->room}, {&l->attack, &l->length, &l->width, &l->level[set.lay]},
+        {&l->level[L_LOOP], &l->level[L_GHOST], &l->level[L_LEAD], &l->level[L_STAB]}, {&l->wow, &l->flutter, &l->trem, &l->level[L_DUST]},
+        {&l->bpm, &l->swing, &l->pitch, &l->bars}, {&l->chop, &l->repeat, &l->reverse, &l->holes}, {0, 0, 0, 0}, {&l->start, &l->tune, &l->locut, 0}};
     *lo = 0;
     *hi = 100;
-    if (page == PG_GLOBAL) { *lo = k == 0 ? 60 : k == 1 ? 50 : 0; *hi = k == 0 ? 120 : k == 1 ? 66 : 11; }
+    if (page == PG_GLO) { *lo = k == 0 ? 50 : k == 1 ? 50 : 0; *hi = k == 0 ? 120 : k == 1 ? 66 : k == 2 ? 24 : 4; }
+    if (page == PG_EDIT && k == 0) *hi = NSLICE - 1;
     return P[page][k];
 }
 static const char *timb_name(int lay)
 {
     int t = set.now.timb[lay];
-    return lay == L_DUST ? "VINYL" : TIMBS[t % NTIMB];
+    return lay == L_LOOP ? REC[t % NREC].name : lay == L_GHOST ? GHOST[t % NGHOST] : lay == L_LEAD ? INST[t % NINST].name
+        : lay == L_STAB ? STAB[t & 3] : DUST[t % NDUST];
 }
-static void knob_text(int page, int k, char *t)
+static void sgn(char *t, int v) { cat(t, v < 0 ? "-" : v ? "+" : ""); num(t, v < 0 ? -v : v); }
+static int knob_text(int page, int k, char *t)            /* its value in words, and how full its bar is, 0..12 */
 {
-    int lo, hi;
+    static const char *const PLAY[4] = {"FWD", "REV", "OFF", "HOLD"}, *const REP[4] = {"1", "2", "4", "4"};
+    int lo, hi, n = set.now.bars * 8;
     const uint8_t *p = knob(page, k, &lo, &hi);
     t[0] = 0;
-    if (!p) return;
-    if (page == PG_GLOBAL && k == 2) { cat(t, NOTE[*p % 12]); }
-    else num(t, *p);
+    if (page == PG_SEQ) {
+        int c = gr_slot(&set.now, ui.step);
+        if (k == 0) { num(t, ui.step + 1); return 12 * (ui.step + 1) / n; }
+        if (k == 1) { num(t, (c & 15) + 1); return 12 * ((c & 15) + 1) / 16; }
+        if (k == 2) { cat(t, PLAY[c >> 4 & 3]); return 3 * ((c >> 4 & 3) + 1); }
+        cat(t, REP[c >> 6]); return 4 * ((c >> 6) + 1);
+    }
+    if (page == PG_EDIT && k == 3) { int on = set.now.lock >> set.lay & 1; cat(t, on ? "ON" : "OFF"); return on ? 12 : 0; }
+    if (page == PG_GLO && k == 2) sgn(t, *p - 12);
+    else if (page == PG_EDIT && k == 1) sgn(t, *p - 50);
+    else num(t, *p + (page == PG_EDIT && k == 0));
+    return 12 * (*p - lo) / (hi - lo);
+}
+static void seq_put(int c) { set.now.ed[ui.step] = (uint8_t)c; ui.dirty = 1; push(0); }
+static void seq_knob(int k, int d)
+{
+    int c = gr_slot(&set.now, ui.step), n = set.now.bars * 8;
+    if (k == 0) { ui.step = (uint8_t)((ui.step + n + d) % n); ui.redraw = 1; }
+    if (k == 1) seq_put((c & 0xF0) | ((c + d) & 15));
+    if (k == 2) seq_put((c & 0xCF) | clamp((c >> 4 & 3) + d, 0, 3) << 4);
+    if (k == 3) seq_put((c & 0x3F) | clamp((c >> 6) + d, 0, 2) << 6);
+}
+static void set_lock(int on)
+{
+    uint8_t bit = (uint8_t)(1u << set.lay);
+    set.now.lock = (uint8_t)(on ? set.now.lock | bit : set.now.lock & ~bit);
+    ui.dirty = 1;
+    ui.redraw = 1;
+    app_say(LAY[set.lay], on ? "LOCKED" : "FREE");
 }
 static void turn_knob(int k, int32_t e)
 {
-    int lo, hi;
+    int lo, hi, d = e > 0 ? 1 : -1;
     char t[8];
     uint8_t *p = knob(ui.page, k, &lo, &hi);
-    if (!p) return;
-    if (ui.page == PG_GLOBAL && k == 3) *p = (uint8_t)(e > 0 ? (*p == 1 ? 2 : 4) : (*p == 4 ? 2 : 1));
-    else *p = (uint8_t)clamp(*p + (ui.page == PG_GLOBAL ? e : e * 2), lo, hi);
+    if (ui.page == PG_SEQ) seq_knob(k, d);
+    else if (!p) { set_lock(d > 0); return; }
+    else if (ui.page == PG_GLO && k == 3) *p = (uint8_t)(e > 0 ? (*p == 1 ? 2 : 4) : (*p == 4 ? 2 : 1));
+    else {
+        int follow = ui.page == PG_GLO && k == 2 && set.now.bpm == gr_natural_bpm(&set.now);
+        *p = (uint8_t)clamp(*p + ((ui.page == PG_GLO && k != 0) || hi == NSLICE - 1 ? d : ui.page == PG_GLO ? e : e * 2), lo, hi);
+        if (follow) set.now.bpm = (uint8_t)gr_natural_bpm(&set.now);              /* like a record: slower is lower */
+    }
+    if (ui.step >= set.now.bars * 8) ui.step = 0;
     ui.dirty = 1;
     push(0);
     knob_text(ui.page, k, t);
-    app_say(KN[ui.page][k], t);
+    app_say(ui.page == PG_ENV && k == 3 ? LAY[set.lay] : KN[ui.page][k], t);
 }
+static void page(int p) { ui.page = (uint8_t)p; app_say("PAGE", PAGE[p]); }
 
 static void slot_key(int w, int store)   /* white key w with SAVE (store) or HOME (load) held */
 {
@@ -250,9 +288,13 @@ static void button(uint32_t k, uint32_t held)
         if (gr_export_part() >= 0) { gr_play(0); app_say("SP MODE", "OFF"); }
         else { gr_export(); app_say("SP MODE", "REC NOW"); }
         break;
-    case B_SEL: set.now.mute ^= bit; ui.dirty = 1; push(0); app_say(LAY[set.lay], set.now.mute & bit ? "MUTED" : "ON"); break;
-    case B_EDIT: set.now.lock ^= bit; ui.dirty = 1; push(0); app_say(LAY[set.lay], set.now.lock & bit ? "LOCKED" : "FREE"); break;
-    case B_ARP:
+    case B_SEL:                                           /* with HOME: the lock */
+        if (held >> B_HOME & 1u) { ui.combo = 1; set_lock(!(set.now.lock & bit)); break; }
+        set.now.mute ^= bit; ui.dirty = 1; push(0); app_say(LAY[set.lay], set.now.mute & bit ? "MUTED" : "ON");
+        break;
+    case B_ARP:                                           /* with HOME: only the chosen layer anew */
+        if (!(held >> B_HOME & 1u)) { page(PG_ARP); break; }
+        ui.combo = 1;
         ui.hist[ui.hat] = set.now;
         gr_new_layer(&set.now, set.lay, entropy());
         hist_add();
@@ -261,12 +303,12 @@ static void button(uint32_t k, uint32_t held)
         scene_event(set.lay);
         app_say("NEW", LAY[set.lay]);
         break;
-    case B_SEQ: set.now.bars = set.now.bars == 1 ? 2 : set.now.bars == 2 ? 4 : 1; ui.dirty = 1; push(0);
-        app_say("BARS", set.now.bars == 1 ? "1" : set.now.bars == 2 ? "2" : "4"); break;
-    case B_FX: ui.page = PG_FX; app_say("PAGE", "TONE"); break;
-    case B_ENV: ui.page = PG_MIX; app_say("PAGE", "MIX"); break;
-    case B_LFO: ui.page = PG_SPACE; app_say("PAGE", "SPACE"); break;
-    case B_GLO: ui.page = PG_GLOBAL; app_say("PAGE", "GLOBAL"); break;
+    case B_FX: page(PG_FX); break;
+    case B_ENV: page(ui.page == PG_ENV ? PG_MIX : PG_ENV); break;
+    case B_LFO: page(PG_LFO); break;
+    case B_GLO: page(PG_GLO); break;
+    case B_SEQ: page(PG_SEQ); break;
+    case B_EDIT: page(PG_EDIT); break;
     case B_OCTDN: case B_OCTUP: {
         int d = k == B_OCTUP ? 1 : -1;
         if (held >> B_HOME & 1u) { ui.combo = 1; hist_go(d); break; }
@@ -294,6 +336,15 @@ static void input(void)
                     if (WK[w] == k) slot_key((int)w, (int)(btn >> B_SAVE & 1u));
             } else {
                 int n = 53 + (int)k + 12 * set.octave;
+                if (set.lay == L_LOOP) {                  /* pads: white, a slice; black, the one on its left, backwards */
+                    for (w = 0; w + 1 < NSLOT && WK[w + 1] <= k; w++)
+                        ;
+                    n = (int)w | (WK[w] != k) << 4 | (set.octave + 2) << 5;
+                    if (ui.page == PG_SEQ) {              /* and the sequence is played in, a step at a time */
+                        seq_put((n & 15) | (n >> 4 & 1) << 4);
+                        ui.step = (uint8_t)((ui.step + 1) % (set.now.bars * 8));
+                    }
+                }
                 ui.note[k] = (uint8_t)n;
                 ui.nlay[k] = set.lay;
                 gr_live(set.lay, n, touch_vel(k));
@@ -325,9 +376,13 @@ static void input(void)
             push(1);
             app_say("STYLE", STYLE[set.now.style]);
         } else if (k == EN_PRESET) {
-            int n = NTIMB;
-            if (set.lay == L_DUST) continue;
-            set.now.timb[set.lay] = (uint8_t)((set.now.timb[set.lay] % n + (e > 0 ? 1 : n - 1)) % n);
+            int n = gr_ntimb(set.lay), t = (set.now.timb[set.lay] + (e > 0 ? 1 : n - 1)) % n;
+            set.now.timb[set.lay] = (uint8_t)t;
+            if (set.lay == L_LOOP) {                      /* another record, at its own tempo; and its tree */
+                set.now.rec = (uint8_t)t;
+                set.now.bpm = (uint8_t)gr_natural_bpm(&set.now);
+                set.now.gseed = set.now.gseed * 1664525u + 1013904223u;
+            }
             ui.dirty = 1;
             push(0);
             app_say(LAY[set.lay], timb_name(set.lay));
@@ -344,8 +399,12 @@ static void input(void)
         if (gr_export_part() >= 0) on |= 1u << B_REC;
         if (ui.dirty) on |= 1u << B_SAVE;
         if (set.now.mute >> set.lay & 1u) on |= 1u << B_SEL;
-        if (set.now.lock >> set.lay & 1u) on |= 1u << B_EDIT;
-        on |= 1u << (ui.page == PG_FX ? B_FX : ui.page == PG_MIX ? B_ENV : ui.page == PG_SPACE ? B_LFO : B_GLO);
+        {
+            static const uint8_t PB[NPAGE] = {B_FX, B_ENV, B_ENV, B_LFO, B_GLO, B_ARP, B_SEQ, B_EDIT};
+            on |= 1u << PB[ui.page];
+        }
+        if (set.lay == L_LOOP && gr_step() >= 0 && !mod)   /* the slice that plays */
+            kl |= 1u << WK[gr_slot(&set.now, gr_step() / 2) & 15];
         if (mod)
             for (w = 0; w < NSLOT; w++)
                 if (set.used[w / 8] >> w % 8 & 1u) kl |= 1u << WK[w];
@@ -380,14 +439,11 @@ static void draw(void)                   /* the bar above the picture, the layer
     cv_begin(240, 17, SOOT);
     if (step >= 0) for (i = 0; i < 5; i++) cv_rect(5 + i, 4 + i, 1, 9 - 2 * i, part >= 0 ? BLOOD : RUST);
     else cv_rect(5, 5, 7, 7, ASH);
-    ptext(16, 0, 1, 1, STYLE[set.now.style], BONE);
+    ptext(16, 0, 1, 1, REC[set.now.rec].name, BONE);
     num(t, set.now.bpm);
     x = 236 - pwidth(1, 1, t);
     ptext(x, 0, 1, 1, t, BONE);
-    t[0] = 0;
-    cat(t, NOTE[set.now.root]);
-    cat(t, " MIN");
-    ptext(x - 10 - pwidth(0, 1, t), 3, 0, 1, t, ASH);
+    ptext(x - 10 - pwidth(1, 1, PAGE[ui.page]), 0, 1, 1, PAGE[ui.page], RUST);
     cv_blit(0, 0);
     cv_begin(240, 81, SOOT);
     for (i = 0; i < NLAY; i++) {                          /* the layers: a plate each, the chosen one pale */
@@ -403,20 +459,27 @@ static void draw(void)                   /* the bar above the picture, the layer
         for (j = 0; j < 9; j++)                           /* its level */
             cv_rect(X + 5 + j * 4, 19, 3, 3, j * 100 < set.now.level[i] * 9 ? (off ? RGB(84, 72, 72) : RUST) : sel ? RGB(196, 184, 150) : SOOT);
     }
-    for (i = 0; i < 16; i++) {                            /* the bar */
-        int at = step < 0 ? i : step / 16 * 16 + i, cutp = gr_cut_at(at);
-        cv_rect(3 + i * 15, 29, 12, 4, step >= 0 && step % 16 == i ? BONE : cutp ? BLOOD : i % 4 ? PLATE : RGB(74, 60, 58));
+    {                                                     /* two bars: where the record is cut, how it plays, where it is */
+        int now = step < 0 ? -1 : step / 2, base = ui.page == PG_SEQ ? ui.step & 16 : now < 0 ? 0 : now & 16;
+        for (i = 0; i < 16; i++) {
+            int at = base + i, c, y;
+            uint16_t col;
+            if (at >= set.now.bars * 8) break;
+            c = gr_slot(&set.now, at) >> 4 & 3;
+            y = c == PL_ON ? 30 : 28;
+            col = c == PL_FWD ? RUST : c == PL_REV ? BLOOD : c == PL_OFF ? PLATE : RGB(96, 50, 38);
+            cv_rect(3 + i * 15, y, c == PL_ON ? 15 : 13, 34 - y, at == now ? BONE : col);
+            if (c != PL_ON) cv_rect(2 + i * 15, 28, 1, 6, SOOT);
+            if (ui.page == PG_SEQ && at == ui.step) cv_rect(3 + i * 15, 26, 13, 2, BONE);
+        }
     }
     for (i = 0; i < 4; i++) {
-        int lo, hi, X = 2 + i * 60, w;
-        const uint8_t *p = knob(ui.page, i, &lo, &hi);
+        const char *kn = ui.page == PG_ENV && i == 3 ? LAY[set.lay] : KN[ui.page][i];
+        int X = 2 + i * 60, w = knob_text(ui.page, i, t);
         cv_rect(X, 37, 56, 42, PLATE);
         cv_rect(X, 37, 2, 2, SOOT); cv_rect(X + 54, 37, 2, 2, SOOT); cv_rect(X, 77, 2, 2, SOOT); cv_rect(X + 54, 77, 2, 2, SOOT);
-        knob_text(ui.page, i, t);
-        ptext(X + 28 - pwidth(0, 1, KN[ui.page][i]) / 2, 39, 0, 1, KN[ui.page][i], ASH);
+        ptext(X + 28 - pwidth(0, 1, kn) / 2, 39, 0, 1, kn, ASH);
         ptext(X + 28 - pwidth(1, 1, t) / 2, 52, 1, 1, t, BONE);
-        if (ui.page == PG_GLOBAL && i == 3) { lo = 0; hi = 4; }
-        w = 12 * (*p - lo) / (hi - lo);
         for (j = 0; j < 12; j++) cv_rect(X + 4 + j * 4, 71, 3, 4, j < w ? RUST : SOOT);
     }
     cv_blit(0, 159);
@@ -457,7 +520,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "bpm")) *got = set.now.bpm;
     else if (!strcmp(what, "mute")) *got = set.now.mute;
     else if (!strcmp(what, "lock")) *got = set.now.lock;
-    else if (!strcmp(what, "seed")) *got = (int)(set.now.seed[L_KEYS] & 0xFFFFFFu);
+    else if (!strcmp(what, "seed")) *got = (int)(set.now.seed[L_LOOP] & 0xFFFFFFu);
+    else if (!strcmp(what, "rec")) *got = set.now.rec;
+    else if (!strcmp(what, "page")) *got = ui.page;
+    else if (!strcmp(what, "slot")) *got = gr_slot(&set.now, 0);
     else if (!strcmp(what, "dirty")) *got = ui.dirty;
     else return 0;
     return 1;
