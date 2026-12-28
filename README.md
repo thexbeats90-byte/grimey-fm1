@@ -1,10 +1,17 @@
 # grimey-fm1
 
-Firmware para el M-VAVE FM-1 que genera loops de boom bap oscuro para samplear (pensado para una SP-404 MKII por
-línea). Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md).
+Firmware para el M-VAVE FM-1 que genera samples melódicos oscuros para una SP-404 MKII por línea. Sin batería ni bajo.
+Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md).
 
-**Estado:** el motor y el generador están probados en un ordenador (`tests/render.c`). El firmware completo todavía
-no se ha compilado ni probado en un FM-1.
+**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. Todavía no se ha instalado en un FM-1 real.
+
+## Compilar
+
+Con una copia de fm1-base y sus herramientas (`tools/setup_toolchain.sh`):
+
+    tools/build.py RUTA/grimey-fm1          # build/grimey.fwsc
+    tools/build.py RUTA/grimey-fm1 --host   # simulador: build/host/grimey_host tests/basic.txt CARPETA
+    tools/build.py RUTA/grimey-fm1 --web    # emulador: build/emu
 
 ## Probar el sonido en un ordenador
 

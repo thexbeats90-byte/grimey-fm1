@@ -3,7 +3,7 @@
 #define GR_BIG PLAT_POOL
 #include "engine.c"
 
-#define SET_MAGIC 0x47524D31u            /* "GRM1" */
+#define SET_MAGIC 0x47524D32u            /* "GRM2" */
 #define NSLOT 16
 #define NHIST 16
 typedef struct {
@@ -14,17 +14,15 @@ typedef struct {
 } settings_t;
 static settings_t set;
 
-static const char *const LAY[NLAY] = {"DRUM", "BASS", "KEYS", "LEAD", "DUST"};
+static const char *const LAY[NLAY] = {"KEYS", "PAD", "LEAD", "HIT", "DUST"};
 static const char *const STYLE[NSTYLE] = {"QUEENS", "BUFFALO", "LOOP", "BRUTAL"};
-static const char *const KITS[NKIT] = {"DUSTY", "HARD", "TIGHT", "LOOSE"};
-static const char *const BASSES[NBTIMB] = {"SUB", "ROUND", "DIRTY", "UPRIGHT"};
 static const char *const TIMBS[NTIMB] = {"RHODES", "PIANO", "STRINGS", "ORGAN", "BELL", "FLUTE", "VIBES", "BRASS"};
 static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-static const char *const PARTS[NLAY + 1] = {"FULL", "DRUM", "BASS", "KEYS", "LEAD", "DUST"};
+static const char *const PARTS[NLAY + 1] = {"FULL", "KEYS", "PAD", "LEAD", "HIT", "DUST"};
 
 enum { PG_FX, PG_MIX, PG_SPACE, PG_GLOBAL };
-static const char *const KN[4][4] = {{"CUT", "CRUSH", "DRIVE", "WOW"}, {"DRUM", "BASS", "KEYS", "LEAD"},
-                                     {"ECHO", "ROOM", "DUST", ""}, {"BPM", "SWING", "KEY", "BARS"}};
+static const char *const KN[4][4] = {{"CUT", "CRUSH", "DRIVE", "WOW"}, {"KEYS", "PAD", "LEAD", "HIT"},
+                                     {"ECHO", "ROOM", "DUST", "CHOP"}, {"BPM", "SWING", "KEY", "BARS"}};
 
 static struct {
     char msg[2][24];
@@ -125,7 +123,7 @@ static int loop_ok(const loop_t *l)
         if (l->level[i] > 100 || l->timb[i] >= NTIMB) return 0;
     return l->style < NSTYLE && (l->bars == 1 || l->bars == 2 || l->bars == 4) && l->bpm >= 60 && l->bpm <= 120
         && l->swing >= 50 && l->swing <= 66 && l->root < 12 && l->prog < NPROG && l->cut <= 100 && l->crush <= 100
-        && l->drive <= 100 && l->wow <= 100 && l->echo <= 100 && l->room <= 100;
+        && l->drive <= 100 && l->wow <= 100 && l->echo <= 100 && l->room <= 100 && l->chop <= 100;
 }
 
 void app_init(void)
@@ -179,8 +177,8 @@ static uint8_t *knob(int page, int k, int *lo, int *hi)
 {
     loop_t *l = &set.now;
     uint8_t *const P[4][4] = {{&l->cut, &l->crush, &l->drive, &l->wow},
-                              {&l->level[L_DRUM], &l->level[L_BASS], &l->level[L_KEYS], &l->level[L_LEAD]},
-                              {&l->echo, &l->room, &l->level[L_DUST], 0}, {&l->bpm, &l->swing, &l->root, &l->bars}};
+                              {&l->level[L_KEYS], &l->level[L_PAD], &l->level[L_LEAD], &l->level[L_HIT]},
+                              {&l->echo, &l->room, &l->level[L_DUST], &l->chop}, {&l->bpm, &l->swing, &l->root, &l->bars}};
     *lo = 0;
     *hi = 100;
     if (page == PG_GLOBAL) { *lo = k == 0 ? 60 : k == 1 ? 50 : 0; *hi = k == 0 ? 120 : k == 1 ? 66 : 11; }
@@ -189,7 +187,7 @@ static uint8_t *knob(int page, int k, int *lo, int *hi)
 static const char *timb_name(int lay)
 {
     int t = set.now.timb[lay];
-    return lay == L_DRUM ? KITS[t % NKIT] : lay == L_BASS ? BASSES[t % NBTIMB] : lay == L_DUST ? "VINYL" : TIMBS[t % NTIMB];
+    return lay == L_DUST ? "VINYL" : TIMBS[t % NTIMB];
 }
 static void knob_text(int page, int k, char *t)
 {
@@ -285,7 +283,7 @@ static void input(void)
                 for (w = 0; w < NSLOT; w++)
                     if (WK[w] == k) slot_key((int)w, (int)(btn >> B_SAVE & 1u));
             } else {
-                int n = set.lay == L_DRUM || set.lay == L_DUST ? (int)k + 60 : 53 + (int)k + 12 * set.octave - (set.lay == L_BASS ? 24 : 0);
+                int n = 53 + (int)k + 12 * set.octave;
                 ui.note[k] = (uint8_t)n;
                 ui.nlay[k] = set.lay;
                 gr_live(set.lay, n, touch_vel(k));
@@ -317,7 +315,7 @@ static void input(void)
             push(1);
             app_say("STYLE", STYLE[set.now.style]);
         } else if (k == EN_PRESET) {
-            int n = set.lay == L_DRUM ? NKIT : set.lay == L_BASS ? NBTIMB : NTIMB;
+            int n = NTIMB;
             if (set.lay == L_DUST) continue;
             set.now.timb[set.lay] = (uint8_t)((set.now.timb[set.lay] % n + (e > 0 ? 1 : n - 1)) % n);
             ui.dirty = 1;
@@ -382,15 +380,12 @@ static void draw(void)
             int x = 54 + s * 11 + s / 4 * 2, at = bar * 16 + s, now = step >= 0 && step % 16 == s;
             uint16_t c = off ? C_DIM : now ? C_WHITE : BONE;
             cv_rect(x, y + 22, 9, 1, now ? RED : C_LINE);
-            if (i == L_DRUM) {
-                if (gr_drum_at(D_KICK, at)) cv_rect(x, y + 15, 9, 6, c);
-                if (gr_drum_at(D_SNARE, at) > 60 || gr_drum_at(D_RIM, at)) cv_rect(x, y + 8, 9, 6, off ? C_DIM : RED);
-                if (gr_drum_at(D_HAT, at) || gr_drum_at(D_OPEN, at)) cv_rect(x, y + 3, 9, 3, off ? C_DIM : C_GRAY);
-            } else if (i == L_DUST) {
+            if (!i && gr_cut_at(at)) cv_rect(x - 2, y, 1, 22, RED);         /* a chop */
+            if (i == L_DUST) {
                 cv_rect(x + (s * 5) % 7, y + 6 + (s * 7) % 11, 2, 2, off ? C_LINE : C_GRAY);
             } else {
                 int n = gr_note_at(i, at);
-                if (n) cv_rect(x, y + 17 - (n - (i == L_BASS ? 28 : i == L_KEYS ? 48 : 62)) % 34 / 2, 9, 4, c);
+                if (n) cv_rect(x, y + 17 - clamp(n - 40, 0, 48) / 3, 9, 4, c);
             }
         }
     }
@@ -444,7 +439,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "bpm")) *got = set.now.bpm;
     else if (!strcmp(what, "mute")) *got = set.now.mute;
     else if (!strcmp(what, "lock")) *got = set.now.lock;
-    else if (!strcmp(what, "seed")) *got = (int)(set.now.seed[L_DRUM] & 0xFFFFFFu);
+    else if (!strcmp(what, "seed")) *got = (int)(set.now.seed[L_KEYS] & 0xFFFFFFu);
     else if (!strcmp(what, "dirty")) *got = ui.dirty;
     else return 0;
     return 1;

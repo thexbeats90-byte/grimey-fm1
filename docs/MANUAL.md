@@ -7,22 +7,24 @@
 | **PLAY** | Tocar / parar |
 | **REC** | Modo SP: loop completo y luego cada capa sola, con un compás de silencio entre ellas |
 | **ALGORITHM** | Estilo: QUEENS, BUFFALO, LOOP, BRUTAL (crea un loop nuevo) |
-| **SELECT** | Elegir capa: DRUM, BASS, KEYS, LEAD, DUST |
+| **SELECT** | Elegir capa: KEYS (teclas), PAD (fondo), LEAD (melodía), HIT (golpes), DUST (vinilo) |
 | **PRESET** | Sonido de la capa elegida |
 | **SEL** / **EDIT** | Silenciar / bloquear la capa |
 | **ARP** | Regenerar solo la capa elegida |
 | **SEQ** | 1, 2 o 4 compases |
 | **Teclas** | Tocar la capa elegida encima del loop; OCT- / OCT+ cambian la octava |
 
-Con una capa melódica bloqueada, el loop nuevo conserva tono, acordes y tempo.
+Con una capa con notas bloqueada, el loop nuevo conserva tono, acordes y tempo.
 
 ## Páginas de los cuatro knobs
 | Botón | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
 | **FX** | CUT | CRUSH | DRIVE | WOW |
-| **ENV** | DRUM | BASS | KEYS | LEAD (volúmenes) |
-| **LFO** | ECHO | ROOM | DUST | |
+| **ENV** | KEYS | PAD | LEAD | HIT (volúmenes) |
+| **LFO** | ECHO | ROOM | DUST | CHOP |
 | **GLO** | BPM | SWING | KEY | BARS |
+
+CHOP corta el loop por tiempos y los reordena, como en unos pads; a 0 suena entero. Las rayas rojas marcan los cortes.
 
 ## Guardar y volver atrás
 - **SAVE**: guarda el loop actual, que vuelve al encender.
@@ -31,4 +33,4 @@ Con una capa melódica bloqueada, el loop nuevo conserva tono, acordes y tempo.
 
 ## Samplear en la SP-404
 Conecta la salida del FM-1 a la entrada de línea. Arma la grabación en la SP y pulsa REC en el FM-1. Suena el loop
-completo, y después batería, bajo, teclas, lead y vinilo, separados por un compás de silencio para cortarlos.
+completo, y después teclas, fondo, melodía, golpes y vinilo, separados por un compás de silencio para cortarlos.
