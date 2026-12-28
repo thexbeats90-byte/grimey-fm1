@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* grimey-fm1's engine: a loop is made from seeds (gen_*), played by a small voice pool, and put through a "sampler"
- * bus: low-pass, drive, 12-bit style rate and bit reduction, tape wow, dust. Float only, no libm. */
+/* grimey-fm1's engine: a loop is made from seeds (gen_*), played by a small voice pool, and put through a bus in
+ * stereo at the full rate: low-pass, echo, room, gentle drive, tape wow, dust. Float only, no libm. */
 #include "engine.h"
 #include "fastmath.h"
 
@@ -15,7 +15,6 @@ static inline float sn(float p)          /* sine, p in turns, any p >= 0 */
 }
 static inline float wrap(float p) { return p >= 1.0f ? p - 1.0f : p; }
 static float hz(float note) { return 440.0f * fm_exp2f((note - 69.0f) / 12.0f); }
-static float sat(float x) { return x / (1.0f + fm_fabsf(x)); }
 static float coef(float f) { return 1.0f - fm_expf(-FM_TWO_PI * f / GR_SR); }   /* one-pole low-pass */
 static float decay(float s) { return fm_expf(-6.9f / (s * GR_SR)); }            /* -60 dB in s seconds */
 
@@ -30,21 +29,21 @@ static int pct(uint32_t *s, uint32_t p) { return rn(s, 100) < p; }
 
 /* ---------------------------------------------------------------- harmony --- */
 typedef struct { int8_t off; uint8_t type; } chord_t;
-enum { M7, M9, MAJ7, DIM, MADD9, DOM9B, MIN, NTYPE };
-static const int8_t CH[NTYPE][4] = {
-    {0, 3, 7, 10}, {0, 3, 10, 14}, {0, 4, 7, 11}, {0, 3, 6, 9}, {0, 3, 7, 14}, {0, 4, 10, 13}, {0, 3, 7, 12}};
-static const chord_t PROG[NPROG][4] = {
-    {{0, MIN}, {0, MADD9}, {-4, MAJ7}, {-5, DOM9B}},      /* i i VI V: the dark piano */
-    {{0, M9}, {-2, M7}, {-4, MAJ7}, {-5, DOM9B}},
-    {{0, MIN}, {1, MAJ7}, {0, MIN}, {1, MAJ7}},           /* i bII */
-    {{0, MADD9}, {0, MADD9}, {5, M7}, {-1, DIM}},
-    {{0, M9}, {5, M9}, {0, M9}, {-5, DOM9B}},
-    {{0, M7}, {-4, MAJ7}, {5, M7}, {-5, DOM9B}},
-    {{0, MIN}, {-1, DIM}, {-2, M7}, {-3, DIM}},           /* chromatic, down */
-    {{0, MADD9}, {-4, MAJ7}, {0, MADD9}, {1, MAJ7}},
-    {{0, M9}, {3, MAJ7}, {5, M9}, {1, MAJ7}},
-    {{0, MIN}, {0, MIN}, {0, MIN}, {0, DIM}}};            /* one chord, a sour turn */
-static const int8_t SCALE[7] = {0, 2, 3, 5, 7, 8, 10};
+/* no type holds a major triad, not even inside it (a minor 7th does: its top three notes) */
+enum { MIN, MADD9, MMAJ, DIM, HDIM, FLAT2, NTYPE };
+static const int8_t CH[NTYPE][4] = {{0, 3, 7, 12}, {0, 3, 7, 14}, {0, 3, 7, 11}, {0, 3, 6, 9}, {0, 3, 6, 10}, {0, 7, 12, 13}};
+static const chord_t PROG[NPROG][4] = {                   /* 1 and 2 bars play the first and the last */
+    {{0, MIN}, {0, MMAJ}, {0, FLAT2}, {0, DIM}},
+    {{0, MIN}, {0, MADD9}, {-4, MIN}, {-4, MIN}},         /* minor chords a third apart: no key to rest in */
+    {{0, MIN}, {1, MIN}, {0, MIN}, {-1, DIM}},
+    {{0, MIN}, {0, MIN}, {6, MIN}, {6, DIM}},             /* the tritone */
+    {{0, MMAJ}, {0, MIN}, {-1, DIM}, {-1, DIM}},
+    {{0, MIN}, {-1, MIN}, {-2, MIN}, {-3, DIM}},          /* down by semitones */
+    {{0, FLAT2}, {0, MIN}, {0, FLAT2}, {1, DIM}},
+    {{0, MADD9}, {3, DIM}, {0, MADD9}, {-5, MIN}},
+    {{0, MADD9}, {5, MIN}, {6, DIM}, {-5, HDIM}},
+    {{0, MIN}, {0, MIN}, {0, MIN}, {1, MIN}}};
+static const int8_t SCALE[2][7] = {{0, 2, 3, 5, 7, 8, 11}, {0, 1, 3, 5, 7, 8, 10}};   /* harmonic minor, phrygian */
 
 /* ---------------------------------------------------------------- pattern --- */
 typedef struct { uint8_t n[GR_STEPS][4], len[GR_STEPS], vel[GR_STEPS]; } trk_t;
@@ -61,16 +60,16 @@ static volatile uint8_t pend, pend_restart;
 static const chord_t *chord_at(const loop_t *l, int step)
 {
     int bar = step / 16;
-    return &PROG[l->prog % NPROG][l->bars == 1 ? (step % 16) / 8 * 2 : l->bars == 2 ? bar * 2 : bar];
+    return &PROG[l->prog % NPROG][l->bars == 1 ? (step % 16) / 8 * 3 : l->bars == 2 ? bar * 3 : bar];
 }
 
 static void voicing(const loop_t *l, const chord_t *c, int inv, uint8_t out[4])
 {
     int j;
     for (j = 0; j < 4; j++) {
-        int n = 48 + l->root + c->off + CH[c->type][j] + (j < inv ? 12 : 0);
-        while (n > 74) n -= 12;                           /* kept in the middle: a piano loop, not a pad stack */
-        while (n < 48) n += 12;
+        int n = 43 + l->root + c->off + CH[c->type][j] + (j < inv ? 12 : 0);
+        while (n > 67) n -= 12;                           /* kept in the middle: a piano loop, not a pad stack */
+        while (n < 43) n += 12;
         out[j] = (uint8_t)n;
     }
 }
@@ -95,7 +94,7 @@ static void gen_keys(pat_t *p)
     static const uint16_t STAB[5] = {0x0001, 0x0441, 0x0409, 0x0091, 0x1041};
     static const uint8_t ARP[4][8] = {{0, 2, 3, 2, 1, 2, 3, 2}, {3, 2, 1, 0, 3, 2, 1, 2}, {0, 1, 2, 3, 2, 1, 2, 1},
                                       {3, 3, 2, 3, 1, 3, 2, 3}};
-    static const uint8_t MODE[NSTYLE][4] = {{2, 2, 1, 0}, {2, 0, 0, 1}, {1, 1, 0, 2}, {1, 1, 2, 0}};
+    static const uint8_t MODE[NSTYLE][4] = {{2, 2, 0, 0}, {0, 0, 1, 2}, {1, 1, 0, 0}, {1, 1, 0, 2}};
     uint32_t s = p->l.seed[L_KEYS];
     int mode = MODE[p->l.style][rn(&s, 4)], inv = (int)rn(&s, 3), i;
     uint32_t stab = STAB[rn(&s, 5)], a = rn(&s, 4), rest = rn(&s, 256);
@@ -106,7 +105,7 @@ static void gen_keys(pat_t *p)
         if (mode == 2) {                                  /* a broken chord in eighths, some left out; the left hand */
             if ((b & 1) || ((rest >> (b / 2) & 1u) && b && (i / 16 & 1)))
                 continue;
-            put(&p->t[L_KEYS], i, v[ARP[a][b / 2]], fresh ? v[0] - 12 : 0, 0, 0, 3, (b % 4 ? 70 : 92) + (int)rn(&s, 14));
+            put(&p->t[L_KEYS], i, v[ARP[a][b / 2]], fresh && v[0] > 55 ? v[0] - 12 : 0, 0, 0, 3, (b % 4 ? 70 : 92) + (int)rn(&s, 14));
         } else if (mode == 0 ? fresh : (int)(stab >> b & 1u)) {
             put(&p->t[L_KEYS], i, v[0], v[1], v[2], v[3], mode == 0 ? fresh : 3 + (int)rn(&s, 4), 84 + (int)rn(&s, 22));
         }
@@ -123,9 +122,9 @@ static void gen_pad(pat_t *p)            /* behind the keys: held chords, one he
             continue;
         voicing(&p->l, chord_at(&p->l, i), inv, v);
         if (mode == 1)
-            put(&p->t[L_PAD], i, 67 + p->l.root % 12 - (p->l.root > 6 ? 12 : 0), 0, 0, 0, len, 96);   /* the fifth */
+            put(&p->t[L_PAD], i, v[0], v[0] + 12, 0, 0, len, 96);   /* the root, bare */
         else
-            put(&p->t[L_PAD], i, v[1], v[2], v[3] + 12 > 84 ? v[3] : v[3] + 12, 0, len, 88);
+            put(&p->t[L_PAD], i, v[1], v[2], v[3], 0, len, 88);
     }
 }
 
@@ -133,12 +132,12 @@ static void gen_lead(pat_t *p)
 {
     uint32_t s = p->l.seed[L_LEAD];
     uint8_t at[5], deg[5];
-    int n = 3 + (int)rn(&s, 3), i, bar, d = 2 * (int)rn(&s, 3) + 2;
+    int n = 2 + (int)rn(&s, 3), i, bar, d = 4 + (int)rn(&s, 3), sc = (int)rn(&s, 2);
     int every = p->l.style == ST_BUFFALO ? 2 : 1 + (int)rn(&s, 2), tail = pct(&s, 50);
-    for (i = 0; i < n; i++) {                             /* the motif: small steps in the minor scale */
-        at[i] = (uint8_t)(i ? at[i - 1] + 1 + (int)rn(&s, 3) : (int)rn(&s, 3) * 2);
-        d += (int)rn(&s, 5) - 2;
-        d = d < 0 ? 1 : d > 8 ? 7 : d;
+    for (i = 0; i < n; i++) {                             /* the motif: few notes, mostly falling */
+        at[i] = (uint8_t)(i ? at[i - 1] + 2 + (int)rn(&s, 3) : (int)rn(&s, 3) * 2);
+        d += (int)rn(&s, 4) - 2;
+        d = d < 0 ? 0 : d > 7 ? 7 : d;
         deg[i] = (uint8_t)d;
     }
     for (bar = 0; bar < p->l.bars; bar += every)
@@ -149,9 +148,9 @@ static void gen_lead(pat_t *p)
                 break;
             if (tail && bar && i == n - 1)
                 dg = dg > 1 ? dg - 1 : dg + 1;
-            nt = SCALE[dg % 7] + 12 * (dg / 7);
-            off = ((nt - c->off) % 12 + 12) % 12;         /* a long last note rests on the chord */
-            for (q = 0; i == n - 1 && q < 4; q++) {
+            nt = SCALE[sc][dg % 7] + 12 * (dg / 7);
+            off = ((nt - c->off) % 12 + 12) % 12;         /* a semitone off the chord: onto it */
+            for (q = 0; q < 4; q++) {
                 if (off == CH[c->type][q] % 12)
                     break;
                 if ((off + 11) % 12 == CH[c->type][q] % 12) {
@@ -159,7 +158,7 @@ static void gen_lead(pat_t *p)
                     break;
                 }
             }
-            put(&p->t[L_LEAD], st, 67 + (p->l.root + 5) % 12 - 5 + nt, 0, 0, 0, i == n - 1 ? 6 : at[i + 1] - at[i], 100);
+            put(&p->t[L_LEAD], st, 60 + (p->l.root + 5) % 12 - 5 + nt, 0, 0, 0, i == n - 1 ? 6 : at[i + 1] - at[i], 100);
         }
 }
 
@@ -176,7 +175,7 @@ static void gen_hit(pat_t *p)            /* a stab or two, off the beat: the thi
             int st = bar * 16 + (k ? b : a);
             uint8_t v[4];
             voicing(&p->l, chord_at(&p->l, st), inv, v);
-            put(&p->t[L_HIT], st, v[1], v[2] + 12 > 84 ? v[2] : v[2] + 12, 0, 0, 2 + (int)rn(&s, 3), 100);
+            put(&p->t[L_HIT], st, v[1], v[2], 0, 0, 2 + (int)rn(&s, 3), 100);
         }
     }
 }
@@ -236,14 +235,14 @@ void gr_defaults(loop_t *l)
     l->bars = 2;
     l->bpm = 88;
     l->swing = 57;
-    l->level[L_KEYS] = 80; l->level[L_PAD] = 50; l->level[L_LEAD] = 60; l->level[L_HIT] = 50; l->level[L_DUST] = 55;
-    l->cut = 62; l->crush = 45; l->drive = 40; l->wow = 35; l->echo = 25; l->room = 30; l->chop = 35;
+    l->level[L_KEYS] = 80; l->level[L_PAD] = 50; l->level[L_LEAD] = 60; l->level[L_HIT] = 50; l->level[L_DUST] = 25;
+    l->cut = 66; l->width = 60; l->drive = 20; l->wow = 25; l->echo = 25; l->room = 40; l->chop = 25;
 }
 
 /* timbres that suit each style (enum T_* below) */
 static const uint8_t TM[NTRK][NSTYLE][3] = {
-    {{1, 1, 0}, {3, 1, 6}, {0, 6, 3}, {1, 7, 0}}, {{2, 2, 5}, {2, 3, 2}, {2, 5, 3}, {2, 7, 2}},
-    {{4, 2, 1}, {4, 5, 6}, {5, 6, 0}, {7, 4, 2}}, {{7, 4, 2}, {4, 6, 1}, {7, 3, 6}, {7, 7, 2}}};
+    {{1, 1, 6}, {1, 6, 1}, {0, 1, 3}, {1, 6, 7}}, {{2, 2, 3}, {2, 3, 2}, {2, 2, 3}, {2, 7, 2}},
+    {{4, 2, 1}, {6, 6, 4}, {5, 6, 2}, {6, 2, 4}}, {{7, 4, 2}, {2, 4, 6}, {7, 3, 2}, {7, 7, 2}}};
 
 void gr_new_layer(loop_t *l, int lay, uint32_t seed)
 {
@@ -255,9 +254,9 @@ void gr_new_layer(loop_t *l, int lay, uint32_t seed)
 
 void gr_new(loop_t *l, uint32_t seed, int sound)
 {
-    static const uint8_t BPM[NSTYLE][2] = {{86, 9}, {74, 12}, {80, 12}, {86, 10}};   /* from, how many */
-    static const uint8_t FXS[NSTYLE][7] = {   /* cut crush drive wow echo room chop */
-        {52, 50, 40, 35, 15, 40, 20}, {46, 55, 45, 55, 30, 50, 25}, {64, 40, 35, 45, 30, 25, 60}, {70, 45, 65, 25, 15, 30, 50}};
+    static const uint8_t BPM[NSTYLE][2] = {{76, 9}, {64, 10}, {70, 11}, {74, 10}};   /* from, how many */
+    static const uint8_t FXS[NSTYLE][7] = {   /* cut width drive wow echo room chop */
+        {68, 50, 18, 25, 15, 45, 15}, {70, 60, 18, 35, 25, 55, 15}, {74, 65, 12, 30, 30, 35, 45}, {78, 50, 30, 18, 15, 40, 35}};
     uint32_t s = seed;
     int i, st = l->style % NSTYLE;
     int tonal = l->lock & (1u << L_KEYS | 1u << L_PAD | 1u << L_LEAD | 1u << L_HIT);
@@ -272,7 +271,7 @@ void gr_new(loop_t *l, uint32_t seed, int sound)
         l->swing = (uint8_t)(54 + rn(&s, 8));
     }
     if (sound) {
-        l->cut = FXS[st][0]; l->crush = FXS[st][1]; l->drive = FXS[st][2];
+        l->cut = FXS[st][0]; l->width = FXS[st][1]; l->drive = FXS[st][2];
         l->wow = FXS[st][3]; l->echo = FXS[st][4]; l->room = FXS[st][5]; l->chop = FXS[st][6];
     }
     for (i = 0; i < NLAY; i++)
@@ -281,17 +280,17 @@ void gr_new(loop_t *l, uint32_t seed, int sound)
 }
 
 /* ----------------------------------------------------------------- voices --- */
-enum { T_RHODES, T_PIANO, T_STRINGS, T_ORGAN, T_BELL, T_FLUTE, T_VIBES, T_BRASS };
+enum { T_RHODES, T_PIANO, T_STRINGS, T_ORGAN, T_BELL, T_FLUTE, T_CELESTE, T_BRASS };
 typedef struct { uint8_t kind; float ratio, idx, idec, att, dec, rel, cut, gain; } timb_t;
 static const timb_t TB[NTIMB] = {        /* kind 0 FM, 1 saws, 2 organ, 3 flute; dec 0 = held */
-    {0, 1.0f, 0.22f, 0.9f, 0.003f, 3.2f, 0.25f, 2600.0f, 0.55f},
-    {0, 2.0f, 0.30f, 0.5f, 0.002f, 2.6f, 0.18f, 3400.0f, 0.55f},
-    {1, 0, 0, 0.6f, 0.09f, 0, 0.35f, 1500.0f, 0.34f},
-    {2, 0, 0, 0, 0.006f, 0, 0.06f, 2600.0f, 0.36f},
-    {0, 3.51f, 0.32f, 1.1f, 0.002f, 2.8f, 0.8f, 5200.0f, 0.42f},
-    {3, 0, 0, 0, 0.05f, 0, 0.12f, 3000.0f, 0.55f},
-    {0, 4.0f, 0.14f, 0.25f, 0.002f, 3.0f, 0.5f, 4200.0f, 0.55f},
-    {1, 0, 0, 0.35f, 0.02f, 0, 0.09f, 2100.0f, 0.36f}};
+    {0, 1.0f, 0.20f, 0.9f, 0.003f, 3.6f, 0.30f, 6000.0f, 0.50f},
+    {0, 2.0f, 0.26f, 0.6f, 0.002f, 4.2f, 0.30f, 8500.0f, 0.55f},
+    {1, 0, 0, 0.6f, 0.14f, 0, 0.45f, 3200.0f, 0.25f},
+    {2, 0, 0, 0, 0.006f, 0, 0.08f, 5000.0f, 0.32f},
+    {0, 3.51f, 0.30f, 1.1f, 0.002f, 3.4f, 0.9f, 9000.0f, 0.40f},
+    {3, 0, 0, 0, 0.05f, 0, 0.12f, 6000.0f, 0.50f},
+    {0, 4.0f, 0.20f, 0.35f, 0.001f, 2.6f, 0.9f, 12000.0f, 0.42f},   /* celeste: a struck bar, an octave up (fire) */
+    {1, 0, 0, 0.35f, 0.02f, 0, 0.09f, 2800.0f, 0.27f}};
 typedef struct {
     uint8_t on, lay, timb, live, rel, note;
     int32_t gate, age;                   /* samples of gate left; since the start (the oldest is stolen) */
@@ -367,8 +366,13 @@ static float voice(voice_t *v, float lfo)
     if (t->kind == 0) {
         float m = t->idx * (0.25f + 0.75f * v->ienv) * sn(v->p2);
         y = sn(v->p1 + m + 2.0f) + 0.7f * sn(v->p3 + m + 2.0f);
-        if (v->timb == T_RHODES || v->timb == T_VIBES)
-            y *= 1.0f + 0.18f * lfo;
+        if (v->timb == T_RHODES)
+            y *= 1.0f + 0.12f * lfo;
+        if (v->timb == T_PIANO) {                         /* the hammer */
+            float h = v->ienv * v->ienv;
+            h *= h;
+            y += 0.16f * h * h * h * h * nz();
+        }
     } else if (t->kind == 1) {
         y = saw(v->p1, v->i1) + saw(v->p2, v->i2) + 0.7f * saw(v->p3, v->i3);
         v->lp2 += v->lk * (0.5f + 0.5f * v->ienv) * (y - v->lp2);
@@ -429,7 +433,7 @@ static void fire(const pat_t *p, int s)
         if (mask >> t & 1u)
             for (j = 0; j < 4; j++)
                 if (p->t[t].n[s][j])
-                    note_on(t, p->t[t].n[s][j], (float)p->t[t].vel[s] / 127.0f, p->t[t].len[s] * spp - spp / 8, 0, p->l.timb[t]);
+                    note_on(t, p->t[t].n[s][j] + (p->l.timb[t] == T_CELESTE ? 12 : 0), (float)p->t[t].vel[s] / 127.0f, p->t[t].len[s] * spp - spp / 8, 0, p->l.timb[t]);
 }
 
 /* live notes: a ring from the main loop */
@@ -457,36 +461,41 @@ void gr_live_irq(int lay, int note, int vel)
 }
 
 /* ------------------------------------------------------------------- bus --- */
-#define ECHO_N 16384                     /* at half the rate: 0.74 s */
+#define ECHO_N 32768                     /* 0.74 s */
 #define WOW_N 1024
 GR_BIG static int16_t echo_b[ECHO_N];
-GR_BIG static int16_t comb_b[4][1700];
-GR_BIG static int16_t ap_b[2][600];
-GR_BIG static float wow_b[WOW_N];
-static const int32_t COMB[4] = {1187, 1361, 1523, 1657}, AP[2] = {547, 211};
+GR_BIG static float comb_b[8][1700];
+GR_BIG static float ap_b[4][600];
+GR_BIG static float wow_b[WOW_N][2];
+static const int32_t COMB[8] = {1187, 1361, 1523, 1657, 1213, 1327, 1559, 1621}, AP[4] = {547, 211, 523, 233};
 static struct {
-    int32_t ew, el, half, ci[4], ai[2], ww;
-    float eacc, eout, elp, clp[4], m1, m2, hold, hph, wl, wph, fph, hiss, crk, crk_lp, pop, dc;
+    int32_t ew, el, ci[8], ai[4], ww;
+    float elp, clp[8], m[2][2], wph, fph, hiss, crk, crk_lp, pop;
 } F;
 static int16_t q15(float x) { return (int16_t)(fm_clampf(x, -1.0f, 1.0f) * 32767.0f); }
 
-static float room(float x)
+static float soft(float x)               /* clean when quiet, round at the top */
+{
+    x = fm_clampf(x, -1.5f, 1.5f);
+    return x - x * x * x * 0.148148f;
+}
+static float room(int side, float x)
 {
     float s = 0.0f, y;
     int i;
-    for (i = 0; i < 4; i++) {
-        y = (float)comb_b[i][F.ci[i]] / 32768.0f;
+    for (i = side * 4; i < side * 4 + 4; i++) {
+        y = comb_b[i][F.ci[i]];
         F.clp[i] += 0.32f * (y - F.clp[i]);
-        comb_b[i][F.ci[i]] = q15(x * 0.5f + F.clp[i] * 0.77f);
+        comb_b[i][F.ci[i]] = x * 0.5f + F.clp[i] * 0.84f + 1e-12f;
         if (++F.ci[i] >= COMB[i]) F.ci[i] = 0;
         s += y;
     }
     s *= 0.5f;
-    for (i = 0; i < 2; i++) {
-        float d = (float)ap_b[i][F.ai[i]] / 32768.0f, w = s + d;     /* stored at half, so it cannot clip */
-        ap_b[i][F.ai[i]] = q15(w * 0.5f);
+    for (i = side * 2; i < side * 2 + 2; i++) {
+        float d = ap_b[i][F.ai[i]], w = s + 0.5f * d;
+        ap_b[i][F.ai[i]] = w;
         if (++F.ai[i] >= AP[i]) F.ai[i] = 0;
-        s = 2.0f * d - 0.5f * w;
+        s = d - 0.5f * w;
     }
     return s;
 }
@@ -506,7 +515,7 @@ void gr_render(float *out, uint32_t n)
     const pat_t *p;
     const loop_t *l;
     uint32_t i, k;
-    float mk, drive, dg, bits, rate, wd, elev, rlev, dl, wi;
+    float mk, drive, dg, wd, elev, rlev, dl, wi, wid;
     if (want_panic) { gr_panic(); want_panic = 0; }
     take_pattern();
     p = &pat[cur];
@@ -521,21 +530,20 @@ void gr_render(float *out, uint32_t n)
         lq_r++;
     }
     mask = (uint8_t)(part > 0 ? 1u << (part - 1) : ~(uint32_t)l->mute & 0x1Fu);
-    mk = coef(1000.0f * fm_exp2f((float)l->cut * 0.04f));                 /* the music's low-pass: 1 .. 16 kHz */
-    drive = 1.0f + (float)l->drive * 0.035f;
-    dg = 1.0f / (0.55f + 0.45f * drive);
-    bits = fm_exp2f(15.0f - (float)l->crush * 0.075f);                    /* 16 .. 8.5 bits */
-    rate = 1.0f - (float)l->crush * 0.0075f;                              /* 44.1 .. 11 kHz; 41 % = the 30 kHz region */
+    mk = coef(1100.0f * fm_exp2f((float)l->cut * 0.041f));                 /* the music's low-pass: 1 .. 19 kHz */
+    drive = 0.7f + (float)l->drive * 0.025f;
+    dg = 1.0f / (0.45f + 0.55f * drive);
+    wid = (float)l->width * 0.0045f;                                      /* how far a voice sits from the middle */
     wd = (float)l->wow * 0.9f;
     elev = (float)l->echo / 100.0f;
     rlev = (float)l->room / 100.0f;
-    F.el = spp * 3 / 2;                                                   /* a dotted eighth, halved for its rate */
+    F.el = spp * 3;                                                  /* a dotted eighth: three steps */
     if (F.el < 64) F.el = 64;
     if (F.el > ECHO_N - 1) F.el = ECHO_N - 1;
     wi = len ? (float)(1 + len / 70000) / (float)len : 0.6f / GR_SR;      /* whole turns in a loop: its ends meet */
     dl = (float)l->level[L_DUST] / 100.0f;
     for (i = 0; i < n; i++) {
-        float mu = 0.0f, x, y, lfo, wet, a, tl, tr, fr;
+        float in[2] = {0.0f, 0.0f}, d = 0.0f, e, mono, y, lfo, a, fr;
         int32_t ri;
         if (playing) {
             if (gap > 0) {
@@ -561,36 +569,27 @@ void gr_render(float *out, uint32_t n)
         lfo_ph = wrap(lfo_ph + 4.7f / GR_SR);
         lfo = sn(lfo_ph);
         for (k = 0; k < NV; k++)
-            if (V[k].on)
-                mu += voice(&V[k], lfo) * lev[V[k].lay];
-        mu *= 0.5f;
-        /* the chopped record: two poles of low-pass */
-        F.m1 += mk * (mu - F.m1);
-        F.m2 += mk * (F.m1 - F.m2);
-        mu = F.m2;
-        /* echo, at half the rate */
-        F.eacc += mu;
-        if ((F.half ^= 1) == 0) {
-            float e = (float)echo_b[(F.ew - F.el / 2 + ECHO_N) & (ECHO_N - 1)] / 32768.0f;
-            F.elp += 0.3f * (e - F.elp);
-            echo_b[F.ew] = q15(F.eacc * 0.5f + F.elp * 0.45f);
-            F.ew = (F.ew + 1) & (ECHO_N - 1);
-            F.eacc = 0.0f;
+            if (V[k].on) {
+                y = voice(&V[k], lfo) * lev[V[k].lay] * 0.5f;
+                a = V[k].note & 1 ? wid : -wid;           /* neighbours in a chord to either side */
+                in[0] += y * (1.0f - a);
+                in[1] += y * (1.0f + a);
+            }
+        for (k = 0; k < 2; k++) {                         /* two poles of low-pass */
+            F.m[k][0] += mk * (in[k] - F.m[k][0]);
+            F.m[k][1] += mk * (F.m[k][0] - F.m[k][1]);
+            in[k] = F.m[k][1];
         }
-        F.eout += 0.3f * (F.elp - F.eout);
-        mu += F.eout * elev;
-        wet = room(mu * 0.8f * rlev);
-        x = sat((mu + wet * 0.7f) * drive * 1.4f) * dg * 1.6f;
-        /* the sampler: held at a lower rate, rounded to fewer bits */
-        F.hph += rate;
-        if (F.hph >= 1.0f) {
-            F.hph -= 1.0f;
-            y = x * bits;
-            F.hold = (float)(int32_t)(y + (y >= 0 ? 0.5f : -0.5f)) / bits;
+        mono = 0.5f * (in[0] + in[1]);
+        e = (float)echo_b[(F.ew - F.el) & (ECHO_N - 1)] / 32768.0f;
+        F.elp += 0.3f * (e - F.elp);                      /* each repeat darker */
+        echo_b[F.ew] = q15(mono + F.elp * 0.45f);
+        F.ew = (F.ew + 1) & (ECHO_N - 1);
+        for (k = 0; k < 2; k++) {
+            y = in[k] + F.elp * elev;
+            y += room((int)k, (y * 0.5f + mono * 0.5f) * rlev) * 0.8f;
+            in[k] = soft(y * drive * 1.5f) * dg * 0.95f;
         }
-        x = F.hold;
-        F.wl += (0.35f + 0.6f * rate) * (x - F.wl);
-        x = F.wl;
         /* dust: hiss, crackle and a pop now and then */
         if ((playing || F.hiss != 0.0f) && dl > 0.0f) {
             float w = nz();
@@ -600,21 +599,20 @@ void gr_render(float *out, uint32_t n)
             F.crk *= 0.90f; F.pop *= 0.975f;
             F.crk_lp += 0.4f * (F.crk * w + F.pop * 0.5f * w - F.crk_lp);
             if (mask >> L_DUST & 1u && playing && gap <= 0)
-                x += (F.hiss * 0.045f + F.crk_lp * 1.1f) * dl;
+                d = (F.hiss * 0.045f + F.crk_lp * 1.1f) * dl;
         }
-        /* tape: wow and a little flutter; the right reads a hair later, for width */
-        wow_b[F.ww] = x;
+        /* tape: wow and a little flutter */
+        wow_b[F.ww][0] = in[0] + d;
+        wow_b[F.ww][1] = in[1] + d;
         F.wph = wrap(F.wph + wi);
         F.fph = wrap(F.fph + wi * 11.0f);
         a = 4.0f + wd * (1.0f + sn(F.wph)) * 1.6f + wd * 0.035f * (1.0f + sn(F.fph));
-        ri = (int32_t)a; fr = a - (float)ri;
-        tl = wow_b[(F.ww - ri) & (WOW_N - 1)] * (1.0f - fr) + wow_b[(F.ww - ri - 1) & (WOW_N - 1)] * fr;
-        a += wd * 0.06f * (1.0f + lfo);
-        ri = (int32_t)a; fr = a - (float)ri;
-        tr = wow_b[(F.ww - ri) & (WOW_N - 1)] * (1.0f - fr) + wow_b[(F.ww - ri - 1) & (WOW_N - 1)] * fr;
+        ri = (int32_t)a;
+        fr = a - (float)ri;
+        for (k = 0; k < 2; k++)
+            out[2 * i + k] = fm_clampf(wow_b[(F.ww - ri) & (WOW_N - 1)][k] * (1.0f - fr)
+                                       + wow_b[(F.ww - ri - 1) & (WOW_N - 1)][k] * fr, -0.98f, 0.98f);
         F.ww = (F.ww + 1) & (WOW_N - 1);
-        out[2 * i] = fm_clampf(tl, -0.98f, 0.98f);
-        out[2 * i + 1] = fm_clampf(tr, -0.98f, 0.98f);
     }
 }
 

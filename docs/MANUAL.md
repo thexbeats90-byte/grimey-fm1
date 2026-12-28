@@ -8,7 +8,7 @@
 | **REC** | Modo SP: loop completo y luego cada capa sola, con un compás de silencio entre ellas |
 | **ALGORITHM** | Estilo: QUEENS, BUFFALO, LOOP, BRUTAL (crea un loop nuevo) |
 | **SELECT** | Elegir capa: KEYS (teclas), PAD (fondo), LEAD (melodía), HIT (golpes), DUST (vinilo) |
-| **PRESET** | Sonido de la capa elegida |
+| **PRESET** | Sonido de la capa elegida: RHODES, PIANO, STRINGS, ORGAN, BELL, FLUTE, CELESTE, BRASS |
 | **SEL** / **EDIT** | Silenciar / bloquear la capa |
 | **ARP** | Regenerar solo la capa elegida |
 | **SEQ** | 1, 2 o 4 compases |
@@ -19,7 +19,7 @@ Con una capa con notas bloqueada, el loop nuevo conserva tono, acordes y tempo.
 ## Páginas de los cuatro knobs
 | Botón | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- |
-| **FX** | CUT | CRUSH | DRIVE | WOW |
+| **FX** | CUT | WIDTH (estéreo) | DRIVE | WOW |
 | **ENV** | KEYS | PAD | LEAD | HIT (volúmenes) |
 | **LFO** | ECHO | ROOM | DUST | CHOP |
 | **GLO** | BPM | SWING | KEY | BARS |

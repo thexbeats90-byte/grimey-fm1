@@ -3,7 +3,7 @@
 #define GR_BIG PLAT_POOL
 #include "engine.c"
 
-#define SET_MAGIC 0x47524D32u            /* "GRM2" */
+#define SET_MAGIC 0x47524D33u            /* "GRM3" */
 #define NSLOT 16
 #define NHIST 16
 typedef struct {
@@ -16,12 +16,12 @@ static settings_t set;
 
 static const char *const LAY[NLAY] = {"KEYS", "PAD", "LEAD", "HIT", "DUST"};
 static const char *const STYLE[NSTYLE] = {"QUEENS", "BUFFALO", "LOOP", "BRUTAL"};
-static const char *const TIMBS[NTIMB] = {"RHODES", "PIANO", "STRINGS", "ORGAN", "BELL", "FLUTE", "VIBES", "BRASS"};
+static const char *const TIMBS[NTIMB] = {"RHODES", "PIANO", "STRINGS", "ORGAN", "BELL", "FLUTE", "CELESTE", "BRASS"};
 static const char *const NOTE[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 static const char *const PARTS[NLAY + 1] = {"FULL", "KEYS", "PAD", "LEAD", "HIT", "DUST"};
 
 enum { PG_FX, PG_MIX, PG_SPACE, PG_GLOBAL };
-static const char *const KN[4][4] = {{"CUT", "CRUSH", "DRIVE", "WOW"}, {"KEYS", "PAD", "LEAD", "HIT"},
+static const char *const KN[4][4] = {{"CUT", "WIDTH", "DRIVE", "WOW"}, {"KEYS", "PAD", "LEAD", "HIT"},
                                      {"ECHO", "ROOM", "DUST", "CHOP"}, {"BPM", "SWING", "KEY", "BARS"}};
 
 static struct {
@@ -122,7 +122,7 @@ static int loop_ok(const loop_t *l)
     for (i = 0; i < NLAY; i++)
         if (l->level[i] > 100 || l->timb[i] >= NTIMB) return 0;
     return l->style < NSTYLE && (l->bars == 1 || l->bars == 2 || l->bars == 4) && l->bpm >= 60 && l->bpm <= 120
-        && l->swing >= 50 && l->swing <= 66 && l->root < 12 && l->prog < NPROG && l->cut <= 100 && l->crush <= 100
+        && l->swing >= 50 && l->swing <= 66 && l->root < 12 && l->prog < NPROG && l->cut <= 100 && l->width <= 100
         && l->drive <= 100 && l->wow <= 100 && l->echo <= 100 && l->room <= 100 && l->chop <= 100;
 }
 
@@ -176,7 +176,7 @@ static void new_loop(void)
 static uint8_t *knob(int page, int k, int *lo, int *hi)
 {
     loop_t *l = &set.now;
-    uint8_t *const P[4][4] = {{&l->cut, &l->crush, &l->drive, &l->wow},
+    uint8_t *const P[4][4] = {{&l->cut, &l->width, &l->drive, &l->wow},
                               {&l->level[L_KEYS], &l->level[L_PAD], &l->level[L_LEAD], &l->level[L_HIT]},
                               {&l->echo, &l->room, &l->level[L_DUST], &l->chop}, {&l->bpm, &l->swing, &l->root, &l->bars}};
     *lo = 0;
@@ -253,7 +253,7 @@ static void button(uint32_t k, uint32_t held)
         break;
     case B_SEQ: set.now.bars = set.now.bars == 1 ? 2 : set.now.bars == 2 ? 4 : 1; ui.dirty = 1; push(0);
         app_say("BARS", set.now.bars == 1 ? "1" : set.now.bars == 2 ? "2" : "4"); break;
-    case B_FX: ui.page = PG_FX; app_say("PAGE", "SAMPLER"); break;
+    case B_FX: ui.page = PG_FX; app_say("PAGE", "TONE"); break;
     case B_ENV: ui.page = PG_MIX; app_say("PAGE", "MIX"); break;
     case B_LFO: ui.page = PG_SPACE; app_say("PAGE", "SPACE"); break;
     case B_GLO: ui.page = PG_GLOBAL; app_say("PAGE", "GLOBAL"); break;

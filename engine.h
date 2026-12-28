@@ -21,7 +21,7 @@ typedef struct {
     uint8_t root, prog;                  /* 0..11, 0..NPROG-1 */
     uint8_t timb[NLAY], level[NLAY];     /* level 0..100 */
     uint8_t mute, lock;                  /* bit per layer */
-    uint8_t cut, crush, drive, wow, echo, room, chop;   /* 0..100 */
+    uint8_t cut, width, drive, wow, echo, room, chop;   /* 0..100 */
     uint8_t rsv;
 } loop_t;
 

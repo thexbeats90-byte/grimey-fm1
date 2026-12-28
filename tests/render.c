@@ -68,11 +68,19 @@ int main(int argc, char **argv)
             printf("%-10s %d bpm key %d prog %d  peak %.2f rms %.1f dB clip %ld\n", n, l.bpm, l.root, l.prog, peak, rms(), clip);
             ok(!bad && peak > 0.2 && rms() > -28 && clip < cnt / 2000, n);
         }
+    /* dark: no major triad in a chord, nor in what keys and pad start together */
+    { int ty, a, b, c, mj = 0; for (ty = 0; ty < NTYPE; ty++) for (a = 0; a < 4; a++) for (b = 0; b < 4; b++) for (c = 0; c < 4; c++)
+        if ((CH[ty][b] - CH[ty][a] + 24) % 12 == 4 && (CH[ty][c] - CH[ty][a] + 24) % 12 == 7) mj = 1;
+      ok(!mj, "no major triads"); }
+    /* clean: a held note never repeats a sample value for long (no rate or bit reduction) */
+    { float b[512]; int k, same = 0; l.level[L_DUST] = 0; gr_set(&l, 1); gr_play(0); run(0, 44100 * 6); gr_live(L_PAD, 57, 110); run(0, 22050);
+      for (i = 0; i < 40; i++) { gr_render(b, 256); for (k = 2; k < 512; k++) same += b[k] == b[k - 2]; }
+      gr_live(L_PAD, 57, 0); run(0, 44100 * 5); ok(same < 20, "no sample-rate or bit reduction"); l.level[L_DUST] = 25; }
     /* the export: six parts, then it stops; the gaps are quiet */
     l.bars = 1; gr_set(&l, 1); gr_export(); f = wopen(dir, "export-sp404");
     { int seen = 0, guard = 0; do { run(f, 256); if (gr_export_part() >= 0) seen |= 1 << gr_export_part(); } while (gr_playing() && ++guard < 20000); ok(seen == 0x3F, "export plays the full loop and five layers"); ok(!gr_playing(), "export stops by itself"); }
     run(f, 44100); wclose(f);
-    run(0, 44100 * 4); meter(); run(0, 44100); ok(peak < 0.002, "silent when stopped");
+    run(0, 44100 * 8); meter(); run(0, 44100); ok(peak < 0.002, "silent when stopped");
     /* locks: the locked layer and the harmony stay */
     l.lock = 1 << L_KEYS; m = l; gr_new(&l, 4242, 0);
     ok(l.seed[L_KEYS] == m.seed[L_KEYS] && l.root == m.root && l.prog == m.prog && l.bpm == m.bpm, "locked keys: same chords, key and tempo");
