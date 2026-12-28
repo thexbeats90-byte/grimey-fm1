@@ -10,3 +10,7 @@ licence = "MPL-2.0"
 credits = "Built on fm1-base and felucca-bsp."
 description = "Makes dark, dusty melodic loops to sample: keys, pad, lead, hits and vinyl, chopped like pads and new at a press, and a mode that plays each layer alone for a sampler. No drums, no bass."
 tags = ["groovebox", "generative"]
+repo = "https://github.com/thexbeats90-byte/grimey-fm1"
+author = "thexbeats90-byte"
+site = "https://thexbeats90-byte.github.io/grimey-fm1/"
+screenshot = "docs/img/buffalo.png"

@@ -3,7 +3,10 @@
 Firmware para el M-VAVE FM-1 que genera samples melódicos oscuros para una SP-404 MKII por línea. Sin batería ni bajo.
 Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md).
 
-**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. Todavía no se ha instalado en un FM-1 real.
+**Probar en el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/>
+
+**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta4.fwsc` es
+una beta que **todavía no se ha instalado en ningún FM-1 real**: puede fallar, y es bajo tu responsabilidad.
 
 ![QUEENS, BUFFALO, LOOP y BRUTAL](docs/img/estilos.png)
 
@@ -32,3 +35,5 @@ Con una copia de fm1-base y sus herramientas (`tools/setup_toolchain.sh`):
 
 MPL-2.0; la letra Terminus, OFL 1.1 (`LICENSES/`). La idea de una planta que crece con la música viene de
 [CoralFlower](https://github.com/FicusFicusov/CoralFlower); el dibujo y el código son propios.
+
+`docs/emu` es el emulador web de fm1-base (MPL-2.0); su lector de pantalla lleva eSpeak NG (ver `docs/emu/reader`).
