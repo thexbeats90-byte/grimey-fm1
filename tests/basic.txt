@@ -127,7 +127,7 @@ wait 50
 expect layer 1
 tap SEL
 wait 700
-expect mute 2
+expect mute 14
 shot mute.png
 wait 1000
 tap SEL

@@ -9,11 +9,11 @@ los artículos completos.
 
 | Quién | Qué hace | Fuente | En el FM-1 |
 | --- | --- | --- | --- |
-| **Daringer** | Loops de piano de jazz de los vinilos de su padre, girados y **frenados**; prog-rock italiano que da frío | [Okayplayer](https://www.okayplayer.com/behind-the-beat-how-dr-birds-cemented-the-impact-of-griselda-daringer-on-hip-hop/694483) | Los discos suenan de 1 a 6 semitonos por debajo de su tono; DON, CELESTE, ACID y GIALLO |
+| **Daringer** | Loops de piano de jazz de los vinilos de su padre, girados y **frenados**; prog-rock italiano que da frío | [Okayplayer](https://www.okayplayer.com/behind-the-beat-how-dr-birds-cemented-the-impact-of-griselda-daringer-on-hip-hop/694483) | Los discos suenan de 1 a 6 semitonos por debajo de su tono; DON, SHADOWS, ACID y GIALLO |
 | **Daringer** | Se salta las flautas del disco y se queda con la parte **malvada** | Una entrevista en podcast; el buscador la resume sin decir cuál. Sobre su método: [Ambrosia for Heads](https://ambrosiaforheads.com/2022/09/producer-daringer-on-creating-griselda-sound/), [HexLoops](https://hexloops.com/producers/daringer) | Ninguna pieza en modo mayor; acordes menores, disminuidos y con la segunda menor |
 | **Beat Butcha** (*WWCD*) | Sin samples ajenos: toca un acorde, le pone emulación de cinta, añade guitarra y **se samplea a sí mismo** | [Ambrosia for Heads](https://ambrosiaforheads.com/2019/12/griselda-daringer-beat-butcha-no-samples-wwcd/), [DJBooth](https://djbooth.net/features/2020-09-24-beat-butcha-audiomack-interview/) | Es exactamente el método del catálogo: instrumentos reales, sala, cinta y corte |
 | **Havoc** (*Shook Ones Pt. II*) | Unos 3 segundos de piano de Herbie Hancock, frenados y tocados a **dos alturas** | [Tracklib](https://www.tracklib.com/blog/sample-breakdowns-nas-jayz-mobbdeep-nujabes) | EDIT > FLIP: un compás sí y otro no a otra altura; el disco SHADOWS |
-| **The Alchemist** | Referente del loop **sin batería**; cortar es deshacer cada trocito y volver a montarlo. *The Realest* es un loop de dos compases tal cual | [Complex](https://amp.www.complex.com/music/the-alchemist-interview-best-hip-hop-producer-alive-2021/), [Billboard](https://www.billboard.com/music/rb-hip-hop/conway-the-machine-alchemist-lulu-interview-9346312/), [MusicRadar](https://www.musicradar.com/news/the-alchemist-beatmaking-tips) | Todos los discos duran dos compases; estilo LOOP (casi entero) frente a BRUTAL (muy cortado) |
+| **The Alchemist** | Referente del loop **sin batería**; cortar es deshacer cada trocito y volver a montarlo. *The Realest* es un loop de dos compases tal cual | [Complex](https://amp.www.complex.com/music/the-alchemist-interview-best-hip-hop-producer-alive-2021/), [Billboard](https://www.billboard.com/music/rb-hip-hop/conway-the-machine-alchemist-lulu-interview-9346312/), [MusicRadar](https://www.musicradar.com/news/the-alchemist-beatmaking-tips) | Los discos duran uno o dos compases; estilo LOOP (casi entero) frente a BRUTAL (muy cortado) |
 
 Los créditos de samples de Griselda (WhoSampled, que editan sus usuarios) apuntan al mismo sitio: canción italiana de los 70 y
 80 ([*GODS Don't Bleed*](https://www.whosampled.com/Westside-Gunn/GODS-Don't-Bleed/), Ornella Vanoni;
@@ -23,11 +23,12 @@ Los créditos de samples de Griselda (WhoSampled, que editan sus usuarios) apunt
 
 ## Lo que decidimos a partir de ahí
 
-- **Armonía.** Un acorde menor y su vecino a un semitono o un tritono; bajadas cromáticas en la voz grave; semidisminuidos. Un
-  script comprobó que en los 24 discos pesa más la tercera menor que la mayor (salvo TREMOR y SHADOWS, que son disminuidos o cambian de tono a la mitad).
-- **Tempo.** De 80 a 96 BPM escritos; frenados quedan entre 57 y 90.
-- **Timbre.** Piano vertical, Rhodes, Wurlitzer, Pianet, guitarra eléctrica con trémolo, fuzz, clavecín, celesta, órgano, cuerdas
-  en trémolo, metal con sordina, cítara vietnamita, armónica, campanas. Dos o tres instrumentos por disco.
+- **Pocas notas.** Un motivo de dos a cinco golpes que se repite y silencio alrededor. Los discos de la beta 6 tenían 25 notas de media, con acordes,
+  melodía y colchón a la vez; los de ahora, unas 6. La mitad son loops de un compás, sin adornos.
+- **Armonía.** Un acorde menor y su vecino a un semitono, disminuido o con su dominante. Cada disco lleva escrita su armonía: el arpegio y el solista solo usan esas notas.
+- **Tempo.** De 76 a 94 BPM escritos; el FM-1 los frena.
+- **Timbre.** Uno o dos instrumentos por disco: piano, Rhodes, Wurlitzer, Pianet, guitarras, clavecín, órgano, cuerdas, metal con sordina, fagot,
+  marimba, cítara, armónica, campanas. Muchos están tocados varios semitonos por encima y frenados, como un vinilo a menos vueltas, y cada uno tiene su sala.
 - **Espacio para ti.** Sin batería y con los graves recortados: el bajo y el ritmo los pones en la SP.
 - **La suciedad es un mando, no un defecto.** El audio va a 22 kHz con un códec propio que deja su ruido más o menos a la altura de lo que
   el oído tapa (0 dB de media según nuestro modelo, +3 en lo peor). Lo sucio lo añades tú con VINYL, DISTORT y CASSETTE.

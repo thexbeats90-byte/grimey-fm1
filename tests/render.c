@@ -147,7 +147,7 @@ int main(int argc, char **argv)
     gr_init(); gr_defaults(&l);
     {   /* the decoder gives what crate/codec.py meant */
         double s = 0; int k, j, n;
-        for (k = 0; k < NREC + NINST; k++) for (n = src_len(k) / FN, i = 0; i < n; i++) { int16_t *x; uint8_t u = frame(k, (uint32_t)i), v = frame(k, (uint32_t)((i + 1) % n)); x = fr_b[u] + FN; for (j = 0; j < FN; j++) s += abs(x[j] + fr_b[v][j]); }
+        for (k = 0; k < 2 * NREC + NINST; k++) for (n = (int)src_nf(k), i = 0; i < n; i++) { int16_t *x; uint8_t u = frame(k, (uint32_t)i), v = frame(k, (uint32_t)((i + 1) % n)); x = fr_b[u] + FN; for (j = 0; j < FN; j++) s += abs(lim(2 * (x[j] + fr_b[v][j]), -32768, 32767)); }
         printf("crate %.0f of %.0f\n", s, (double)CRATE_SUM); ok(fabs(s / (double)CRATE_SUM - 1) < 1e-5, "the crate is decoded as it was made");
     }
     for (st = 0; st < NSTYLE; st++)

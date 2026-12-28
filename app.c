@@ -5,7 +5,7 @@
 #include "scene.c"
 #include "views.c"
 
-#define SET_MAGIC 0x47524D36u            /* "GRM6" */
+#define SET_MAGIC 0x47524D37u            /* "GRM7" */
 #define NSLOT 32                         /* two banks of 16 */
 #define NHIST 16
 typedef struct {
@@ -406,7 +406,7 @@ static void input(void)
                 for (w = 0; w < 16; w++)
                     if (WK[w] == k) { ui.slot = (uint8_t)((ui.slot & 16) | w); ui.erase = 0; slot_load(ui.slot); }
             } else {
-                int n = 53 + (int)k + 12 * set.octave, lay = set.lay;     /* every key its own pitch: middle C, the sample as it is */
+                int n = 53 + (int)k + 12 * set.octave, lay = ui.page == PG_ARP ? L_LOOP : set.lay;     /* every key its own pitch: middle C, the sample as it is */
                 if (ui.page == PG_SEQ) {                  /* there the white keys are the slices, the black ones the one on their left */
                     for (w = 0; w + 1 < 16 && WK[w + 1] <= k; w++)        /* backwards: played in, a step at a time */
                         ;
