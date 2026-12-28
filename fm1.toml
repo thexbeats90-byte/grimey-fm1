@@ -1,0 +1,12 @@
+name = "GRIMEY"
+id_prefix = "FM-1_47"
+usb_manufacturer = "grimey-fm1"
+usb_product = "GRIMEY FM-1"
+o2 = []
+words = "words.tsv"
+ble = false
+tagline = "grimey boom bap loops to sample"
+licence = "MPL-2.0"
+credits = "Built on fm1-base and felucca-bsp."
+description = "A generator of dark boom bap loops for sampling: drums, bass, keys, lead and dust, made new at a press, and a mode that plays each layer alone for a sampler."
+tags = ["groovebox", "generative"]
