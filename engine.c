@@ -241,7 +241,7 @@ void gr_defaults(loop_t *l)
 
 /* timbres that suit each style (enum T_* below) */
 static const uint8_t TM[NTRK][NSTYLE][3] = {
-    {{1, 1, 6}, {1, 6, 1}, {0, 1, 3}, {1, 6, 7}}, {{2, 2, 3}, {2, 3, 2}, {2, 2, 3}, {2, 7, 2}},
+    {{1, 1, 6}, {1, 1, 6}, {0, 1, 3}, {1, 6, 7}}, {{2, 2, 3}, {2, 2, 2}, {2, 2, 3}, {2, 7, 2}},
     {{4, 2, 1}, {6, 6, 4}, {5, 6, 2}, {6, 2, 4}}, {{7, 4, 2}, {2, 4, 6}, {7, 3, 2}, {7, 7, 2}}};
 
 void gr_new_layer(loop_t *l, int lay, uint32_t seed)
@@ -265,6 +265,7 @@ void gr_new(loop_t *l, uint32_t seed, int sound)
     if (!tonal) {                                         /* a locked melodic layer keeps the key and the chords */
         l->root = (uint8_t)rn(&s, 12);
         l->prog = (uint8_t)rn(&s, NPROG);
+        if (st == ST_BUFFALO && pct(&s, 35)) l->prog = 7;  /* the one that sounds most like it */
     }
     if (!l->lock) {
         l->bpm = (uint8_t)(BPM[st][0] + rn(&s, BPM[st][1]));

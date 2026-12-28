@@ -5,6 +5,8 @@ Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md
 
 **Estado:** compila para el FM-1 y pasa las pruebas en el simulador. Todavía no se ha instalado en un FM-1 real.
 
+![QUEENS, BUFFALO, LOOP y BRUTAL](docs/img/estilos.png)
+
 ## Compilar
 
 Con una copia de fm1-base y sus herramientas (`tools/setup_toolchain.sh`):
@@ -22,4 +24,11 @@ Con una copia de fm1-base y sus herramientas (`tools/setup_toolchain.sh`):
 ## Archivos
 
 - `engine.c`, `engine.h`: generador, voces, efectos y secuenciador; sin llamadas a la placa.
-- `app.c`, `app.h`, `fm1.toml`, `words.tsv`: panel, pantalla y ajustes de fm1-base.
+- `scene.c`: el dibujo (árbol, cuervos, luna, ciudad), los textos y la pantalla de inicio.
+- `app.c`, `app.h`, `fm1.toml`, `words.tsv`: panel y ajustes de fm1-base.
+- `pixfont.h`: letra Terminus (OFL 1.1), hecha con `tools/gen_pixfont.py`.
+
+## Licencia
+
+MPL-2.0; la letra Terminus, OFL 1.1 (`LICENSES/`). La idea de una planta que crece con la música viene de
+[CoralFlower](https://github.com/FicusFicusov/CoralFlower); el dibujo y el código son propios.

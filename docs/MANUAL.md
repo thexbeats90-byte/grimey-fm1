@@ -1,5 +1,17 @@
 # Manual
 
+![Inicio](img/splash.png) ![BUFFALO](img/buffalo.png) ![Modo SP](img/sp.png)
+
+## La pantalla
+- **El árbol** es distinto en cada loop y vuelve a crecer cuando haces uno nuevo.
+- **Los cuatro cuervos** son KEYS, PAD, LEAD y HIT, de izquierda a derecha. Graznan cuando suena su capa, se van volando
+  si la silencias y tienen el ojo rojo si la bloqueas. La flecha señala la capa elegida.
+- **La ceniza** es DUST: cae más cuanto más alto está.
+- **La luna roja** indica el modo SP: es el momento de grabar.
+- **La fila de pasos** muestra el compás; en rojo, los cortes de CHOP.
+
+El primer loop, también en la memoria 1, es el piano con celesta de BUFFALO a 65 BPM.
+
 ## Lo básico
 | Control | Qué hace |
 | --- | --- |

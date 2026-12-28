@@ -2,6 +2,7 @@
 /* grimey-fm1's panel and screen, on fm1-base (part of its unity build, after gfx.c and announce.c). See docs/MANUAL.md. */
 #define GR_BIG PLAT_POOL
 #include "engine.c"
+#include "scene.c"
 
 #define SET_MAGIC 0x47524D33u            /* "GRM3" */
 #define NSLOT 16
@@ -137,7 +138,15 @@ void app_init(void)
         set.lay = L_KEYS;
         set.used[0] = set.used[1] = 0;
         gr_defaults(&set.now);
-        gr_new(&set.now, 90210u, 1);
+        set.now.style = ST_BUFFALO;
+        gr_new(&set.now, 1u, 1);         /* the style's sound; the loop itself is this one, also in slot 1 */
+        set.now.gseed = 0xFE825EF2u;
+        set.now.seed[L_KEYS] = 0xCCD902E3u; set.now.seed[L_PAD] = 0x7C278081u; set.now.seed[L_LEAD] = 0x0ACB35DAu;
+        set.now.seed[L_HIT] = 0xE2783FA2u; set.now.seed[L_DUST] = 0x540DA1E4u;
+        set.now.root = 11; set.now.prog = 7; set.now.bpm = 65; set.now.swing = 60; set.now.bars = 4;
+        set.now.timb[L_KEYS] = T_PIANO; set.now.timb[L_PAD] = T_STRINGS; set.now.timb[L_LEAD] = T_CELESTE; set.now.timb[L_HIT] = T_STRINGS;
+        set.slot[0] = set.now;
+        set.used[0] = 1;
     }
     for (i = 0; i < NSLOT; i++)
         if (!loop_ok(&set.slot[i])) set.used[i / 8] &= (uint8_t)~(1u << i % 8);
@@ -195,7 +204,7 @@ static void knob_text(int page, int k, char *t)
     const uint8_t *p = knob(page, k, &lo, &hi);
     t[0] = 0;
     if (!p) return;
-    if (page == PG_GLOBAL && k == 2) { cat(t, NOTE[*p % 12]); cat(t, "m"); }
+    if (page == PG_GLOBAL && k == 2) { cat(t, NOTE[*p % 12]); }
     else num(t, *p);
 }
 static void turn_knob(int k, int32_t e)
@@ -249,6 +258,7 @@ static void button(uint32_t k, uint32_t held)
         hist_add();
         ui.dirty = 1;
         push(0);
+        scene_event(set.lay);
         app_say("NEW", LAY[set.lay]);
         break;
     case B_SEQ: set.now.bars = set.now.bars == 1 ? 2 : set.now.bars == 2 ? 4 : 1; ui.dirty = 1; push(0);
@@ -346,75 +356,82 @@ static void input(void)
 void app_input_only(void) { input(); }
 
 /* ---------------------------------------------------------------- screen --- */
-#define RED RGB(214, 60, 44)
-#define BONE RGB(232, 218, 190)
-static void draw(void)
+static void draw_scene(void)
 {
-    char t[24];
-    int i, s, step = gr_step(), bar = step < 0 ? 0 : step / 16, part = gr_export_part();
-    cv_begin(240, 34, C_BLACK);
+    int part = gr_export_part();
+    scene_draw(&set.now, set.lay, gr_step(), part);
     if (ui.msg_until) {
-        int32_t x = cv_text(8, 7, &FONT_B, ui.msg[0], BONE);
-        cv_text(x + 8, 7, &FONT_B, ui.msg[1], RED);
+        int k = ui.msg[1][0] ? 1 : 2;
+        pshadow(6, 3, 1, k, ui.msg[0], k == 1 ? BONE : RGB(255, 190, 90));
+        pshadow(6, 18, 1, 2, ui.msg[1], RGB(255, 190, 90));
     } else if (part >= 0) {
-        int32_t x = cv_text(8, 7, &FONT_B, "SP", RED);
-        cv_text(x + 8, 7, &FONT_B, PARTS[part], BONE);
-    } else {
-        cv_text(8, 7, &FONT_B, STYLE[set.now.style], BONE);
-        t[0] = 0;
-        num(t, set.now.bpm);
-        cat(t, " ");
-        cat(t, NOTE[set.now.root]);
-        cat(t, "m");
-        cv_text(232 - text_w(&FONT_B, t), 7, &FONT_B, t, RED);
+        pshadow(6, 3, 1, 1, "SP-404", BONE);
+        pshadow(6, 18, 1, 2, PARTS[part], RGB(255, 90, 60));
     }
+    cv_blit(0, 17);
+}
+
+static void draw(void)                   /* the bar above the picture, the layers and the knobs below it */
+{
+    static const uint8_t LOCK[8] = {0x38, 0x44, 0x44, 0xFE, 0xFE, 0xEE, 0xFE, 0xFE};
+    char t[24] = "";
+    int i, j, k, step = gr_step(), part = gr_export_part();
+    int32_t x;
+    cv_begin(240, 17, SOOT);
+    if (step >= 0) for (i = 0; i < 5; i++) cv_rect(5 + i, 4 + i, 1, 9 - 2 * i, part >= 0 ? BLOOD : RUST);
+    else cv_rect(5, 5, 7, 7, ASH);
+    ptext(16, 0, 1, 1, STYLE[set.now.style], BONE);
+    num(t, set.now.bpm);
+    x = 236 - pwidth(1, 1, t);
+    ptext(x, 0, 1, 1, t, BONE);
+    t[0] = 0;
+    cat(t, NOTE[set.now.root]);
+    cat(t, " MIN");
+    ptext(x - 10 - pwidth(0, 1, t), 3, 0, 1, t, ASH);
     cv_blit(0, 0);
-    /* a row a layer: its name, 16 steps of the bar that plays, muted and locked */
-    cv_begin(240, 135, C_BLACK);
-    for (i = 0; i < NLAY; i++) {
-        int y = i * 27, off = part > 0 ? part - 1 != i : set.now.mute >> i & 1, sel = i == set.lay;
-        if (sel) cv_rect(0, y, 3, 24, RED);
-        cv_text(8, y + 1, &FONT_XS, LAY[i], sel ? BONE : C_GRAY);
-        cv_text(8, y + 13, &FONT_XS, off ? "MUTE" : set.now.lock >> i & 1 ? "LOCK" : "", RED);
-        for (s = 0; s < 16; s++) {
-            int x = 54 + s * 11 + s / 4 * 2, at = bar * 16 + s, now = step >= 0 && step % 16 == s;
-            uint16_t c = off ? C_DIM : now ? C_WHITE : BONE;
-            cv_rect(x, y + 22, 9, 1, now ? RED : C_LINE);
-            if (!i && gr_cut_at(at)) cv_rect(x - 2, y, 1, 22, RED);         /* a chop */
-            if (i == L_DUST) {
-                cv_rect(x + (s * 5) % 7, y + 6 + (s * 7) % 11, 2, 2, off ? C_LINE : C_GRAY);
-            } else {
-                int n = gr_note_at(i, at);
-                if (n) cv_rect(x, y + 17 - clamp(n - 40, 0, 48) / 3, 9, 4, c);
-            }
-        }
+    cv_begin(240, 81, SOOT);
+    for (i = 0; i < NLAY; i++) {                          /* the layers: a plate each, the chosen one pale */
+        int off = part > 0 ? part - 1 != i : set.now.mute >> i & 1, sel = i == set.lay, X = 2 + i * 48;
+        cv_rect(X, 2, 44, 24, sel ? BONE : PLATE);
+        cv_rect(X, 2, 2, 2, SOOT); cv_rect(X + 42, 2, 2, 2, SOOT); cv_rect(X, 24, 2, 2, SOOT); cv_rect(X + 42, 24, 2, 2, SOOT);
+        ptext(X + 5, 4, 0, 1, LAY[i], sel ? C_BLACK : off ? RGB(84, 72, 72) : BONE);
+        if (off) cv_rect(X + 4, 10, pwidth(0, 1, LAY[i]) + 2, 2, BLOOD);
+        if (set.now.lock >> i & 1)
+            for (j = 0; j < 8; j++)
+                for (k = 0; k < 7; k++)
+                    if (LOCK[j] << k & 0x80) cv_rect(X + 34 + k, 6 + j, 1, 1, BLOOD);
+        for (j = 0; j < 9; j++)                           /* its level */
+            cv_rect(X + 5 + j * 4, 19, 3, 3, j * 100 < set.now.level[i] * 9 ? (off ? RGB(84, 72, 72) : RUST) : sel ? RGB(196, 184, 150) : SOOT);
     }
-    cv_blit(0, 38);
-    cv_begin(240, 62, C_BLACK);
-    cv_rect(0, 0, 240, 1, C_LINE);
+    for (i = 0; i < 16; i++) {                            /* the bar */
+        int at = step < 0 ? i : step / 16 * 16 + i, cutp = gr_cut_at(at);
+        cv_rect(3 + i * 15, 29, 12, 4, step >= 0 && step % 16 == i ? BONE : cutp ? BLOOD : i % 4 ? PLATE : RGB(74, 60, 58));
+    }
     for (i = 0; i < 4; i++) {
-        int lo, hi, x = 8 + i * 58;
+        int lo, hi, X = 2 + i * 60, w;
         const uint8_t *p = knob(ui.page, i, &lo, &hi);
-        if (!p) continue;
-        cv_text(x, 7, &FONT_XS, KN[ui.page][i], C_GRAY);
+        cv_rect(X, 37, 56, 42, PLATE);
+        cv_rect(X, 37, 2, 2, SOOT); cv_rect(X + 54, 37, 2, 2, SOOT); cv_rect(X, 77, 2, 2, SOOT); cv_rect(X + 54, 77, 2, 2, SOOT);
         knob_text(ui.page, i, t);
-        cv_text(x, 20, &FONT_B, t, BONE);
-        cv_rect(x, 46, 50, 3, C_LINE);
+        ptext(X + 28 - pwidth(0, 1, KN[ui.page][i]) / 2, 39, 0, 1, KN[ui.page][i], ASH);
+        ptext(X + 28 - pwidth(1, 1, t) / 2, 52, 1, 1, t, BONE);
         if (ui.page == PG_GLOBAL && i == 3) { lo = 0; hi = 4; }
-        cv_rect(x, 46, 50 * (*p - lo) / (hi - lo), 3, RED);
+        w = 12 * (*p - lo) / (hi - lo);
+        for (j = 0; j < 12; j++) cv_rect(X + 4 + j * 4, 71, 3, 4, j < w ? RUST : SOOT);
     }
-    cv_blit(0, 178);
+    cv_blit(0, 159);
 }
 
 void app_ui_init(void)
 {
     touch_on(1);
-    lcd_fill(0, 0, 240, 240, C_BLACK);
+    lcd_fill(0, 0, 240, 240, SOOT);
     ui.redraw = 1;
 }
 void app_frame(void)
 {
     static int last = -2, last_part = -2;
+    static uint32_t next;                /* the picture moves 15 times a second */
     int s = gr_step(), p = gr_export_part();
     input();
     if (ann_on() && ann_where()) {
@@ -424,8 +441,9 @@ void app_frame(void)
     }
     ann_tick(plat_ms());
     if (ui.msg_until && plat_ms() >= ui.msg_until) { ui.msg_until = 0; ui.redraw = 1; }
-    if (s != last || p != last_part) { last = s; last_part = p; ui.redraw = 1; }
+    if (s != last || p != last_part) { if (s >= 0 && s != last) scene_step(s); last = s; last_part = p; ui.redraw = 1; }
     if (ui.redraw) { ui.redraw = 0; draw(); }
+    if ((int32_t)(plat_ms() - next) >= 0) { next = plat_ms() + 66u; draw_scene(); }
 }
 
 #ifdef PLAT_HOST

@@ -1,5 +1,6 @@
 # The app in fm1-base's simulator
-wait 900
+splashshot splash.png
+wait 1500
 expect playing 0
 tap PLAY
 wait 600
@@ -19,9 +20,17 @@ tap EDIT
 wait 50
 expect lock 2
 tap SEL
-wait 50
+wait 700
 expect mute 2
+shot mute.png
+wait 2000
 tap SEL
+tap SEQ
+wait 50
+expect bars 1
+tap SEQ
+wait 50
+expect bars 2
 tap SEQ
 wait 50
 expect bars 4

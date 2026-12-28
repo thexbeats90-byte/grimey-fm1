@@ -6,6 +6,8 @@
 
 #define APP_NAME "GRIMEY"
 #define APP_SPLASH_RGB RGB(150, 30, 24)
+#define APP_SPLASH                       /* app_splash draws the start */
+void app_splash(void);
 #define APP_BLOCK 256u
 #define APP_TOUCH                        /* velocity from the keys */
 
