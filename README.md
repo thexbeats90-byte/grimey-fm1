@@ -1,45 +1,42 @@
 # grimey-fm1
 
 Firmware para el M-VAVE FM-1 que genera samples melódicos oscuros para una SP-404 MKII por línea. Sin batería ni bajo.
-Es un sampler: doce "discos" propios, tocados con instrumentos reales grabados, que frena, corta e invierte.
-Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md).
+Es un sampler: 24 "discos" propios, tocados con instrumentos reales grabados, que frena, corta, invierte y arpegia.
+Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md). Por qué suena así: [docs/ANALISIS.md](docs/ANALISIS.md).
 
 **Probar en el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/>
 
-**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta5.fwsc` es
+**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta6.fwsc` es
 una beta que **todavía no se ha instalado en ningún FM-1 real**: puede fallar, y es bajo tu responsabilidad.
 Ocupa casi toda la memoria: al instalarla **se borra lo que otros firmwares tengan guardado**. Haz antes una copia.
 
+**Instalar desde el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/install/> (Chrome o Edge).
+
 ![QUEENS, BUFFALO, LOOP y BRUTAL](docs/img/estilos.png)
+![FX, MIXER, ARP, SEQ, EDIT y SAVE](docs/img/paginas.png)
 
 ## Compilar
 
-Con una copia de fm1-base y sus herramientas (`tools/setup_toolchain.sh`):
+    ./build.sh              # descarga el fm1-base con el que se ha probado; build/grimey.fwsc
+    ./build.sh --host       # simulador: build/host/grimey_host tests/basic.txt CARPETA
+    sh tests/run_tests.sh   # el sonido, las 27 teclas, cada mando y 400 loops al azar
 
-    tools/build.py RUTA/grimey-fm1          # build/grimey.fwsc
-    tools/build.py RUTA/grimey-fm1 --host   # simulador: build/host/grimey_host tests/basic.txt CARPETA
-    tools/build.py RUTA/grimey-fm1 --web    # emulador: build/emu
-
-## Probar el sonido en un ordenador
-
-    cc -O2 -I. -I$FM1_BASE/include tests/render.c -o render -lm
-    ./render demos          # escribe los WAV y hace las comprobaciones
-    ./render knobs          # que cada control y cada sonido se oigan
-    ./render loops 0 400    # 400 loops al azar
+Hacen falta las herramientas de fm1-base (`tools/setup_toolchain.sh`). Para usar otra copia: `FM1_BASE=RUTA ./build.sh`.
+Publicarlo en The Firmware Hub: [docs/HUB.md](docs/HUB.md).
 
 ## Archivos
 
 - `engine.c`, `engine.h`: cortes, voces, efectos y secuenciador; sin llamadas a la placa.
-- `crate.h`: el audio de los discos, comprimido. Lo hacen `crate/inst.py` (instrumentos) y `crate/press.py` (partituras,
-  sala, cinta y códec) con numpy, scipy y copias de las dos bibliotecas de abajo.
+- `crate.h`: el audio de los discos, comprimido. Lo hacen `crate/inst.py` (instrumentos), `crate/scores.py` (partituras),
+  `crate/press.py` (sala, cinta, mezcla) y `crate/codec.py` (códec MDCT propio), con numpy, scipy y soundfile.
+- `views.c`: el dibujo de cada página.
 - `scene.c`: el dibujo (árbol, cuervos, luna, ciudad), los textos y la pantalla de inicio.
 - `app.c`, `app.h`, `fm1.toml`, `words.tsv`: panel y ajustes de fm1-base.
 - `pixfont.h`: letra Terminus (OFL 1.1), hecha con `tools/gen_pixfont.py`.
 
 ## Licencia
 
-MPL-2.0. Los instrumentos son grabaciones CC0 (dominio público) de Versilian Studios:
-[VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) y [VCSL](https://github.com/sgossner/VCSL). La música es propia. La letra Terminus, OFL 1.1 (`LICENSES/`). La idea de una planta que crece con la música viene de
+MPL-2.0. Los instrumentos son grabaciones CC0 y CC BY; autores y licencias en [crate/SOUNDS.md](crate/SOUNDS.md). La música es propia. La letra Terminus, OFL 1.1 (`LICENSES/`). La idea de una planta que crece con la música viene de
 [CoralFlower](https://github.com/FicusFicusov/CoralFlower); el dibujo y el código son propios.
 
 `docs/emu` es el emulador web de fm1-base (MPL-2.0); su lector de pantalla lleva eSpeak NG (ver `docs/emu/reader`).

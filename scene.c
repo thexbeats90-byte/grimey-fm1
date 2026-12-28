@@ -1,30 +1,31 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* grimey-fm1's picture: a dead tree before the moon, another for each record, and four crows on it, one a layer. A crow
+/* grimey-fm1's picture: an old tree before the moon, another for each record, and four crows on it, one a layer. A crow
  * caws when its layer plays, flies off when it is muted and has a red eye when it is locked. 120 x 71 fat pixels. */
 #include "pixfont.h"
 #define SW 120
 #define SH 71
 enum { K_SKY0, K_SKY1, K_SKY2, K_SKY3, K_FAR, K_NEAR, K_INK, K_WIN, K_MOON, K_MOON2, K_BARK, K_BARKLIT, K_CROW, K_RIM,
-       K_EYE, K_SNOW, NK };
+       K_EYE, K_SNOW, K_LEAF, NK,
+       V_BG = NK, V_LINE, V_DARK, V_BODY, V_EDGE, V_PALE, V_ACC, V_DIM, V_RED, V_LAMP, NPAL };   /* the V_ are the pages' */
 #define BONE RGB(232, 222, 190)
 #define ASH RGB(132, 124, 116)
-#define SOOT RGB(20, 17, 19)
-#define PLATE RGB(38, 31, 33)
+#define SOOT RGB(33, 27, 34)
+#define PLATE RGB(60, 49, 58)
 #define RUST RGB(206, 74, 40)
 #define BLOOD RGB(196, 34, 30)
 static const uint16_t SPAL[NSTYLE][NK] = {
-    {RGB(12, 9, 20), RGB(38, 22, 44), RGB(84, 38, 52), RGB(150, 70, 46), RGB(54, 30, 46), RGB(24, 15, 26), RGB(8, 6, 10),
-     RGB(236, 170, 70), RGB(238, 214, 164), RGB(196, 156, 112), RGB(26, 16, 20), RGB(110, 66, 56), RGB(8, 8, 12),
-     RGB(116, 100, 140), RGB(238, 226, 190), RGB(196, 178, 170)},
-    {RGB(9, 12, 20), RGB(24, 32, 42), RGB(52, 64, 64), RGB(110, 114, 88), RGB(36, 46, 50), RGB(18, 22, 28), RGB(8, 9, 12),
-     RGB(222, 164, 66), RGB(230, 224, 186), RGB(176, 170, 130), RGB(28, 21, 21), RGB(100, 78, 62), RGB(8, 9, 13),
-     RGB(100, 118, 142), RGB(238, 226, 190), RGB(204, 212, 206)},
-    {RGB(15, 12, 8), RGB(46, 34, 18), RGB(94, 70, 30), RGB(162, 124, 54), RGB(62, 46, 24), RGB(28, 21, 13), RGB(10, 8, 6),
-     RGB(240, 190, 90), RGB(244, 226, 170), RGB(204, 170, 104), RGB(30, 20, 12), RGB(120, 84, 46), RGB(10, 9, 9),
-     RGB(130, 116, 90), RGB(238, 226, 190), RGB(214, 196, 150)},
-    {RGB(14, 6, 8), RGB(46, 12, 16), RGB(100, 22, 22), RGB(168, 48, 30), RGB(60, 16, 18), RGB(28, 9, 11), RGB(9, 4, 5),
-     RGB(244, 140, 60), RGB(240, 206, 170), RGB(202, 140, 112), RGB(22, 10, 11), RGB(122, 50, 40), RGB(9, 7, 9),
-     RGB(142, 92, 100), RGB(238, 226, 190), RGB(200, 160, 150)}};
+    {RGB(38, 30, 74), RGB(92, 52, 100), RGB(178, 84, 92), RGB(244, 156, 92), RGB(104, 62, 92), RGB(58, 38, 64), RGB(34, 24, 42),
+     RGB(255, 208, 110), RGB(255, 238, 196), RGB(230, 190, 146), RGB(52, 32, 38), RGB(158, 96, 74), RGB(20, 18, 28),
+     RGB(140, 120, 168), RGB(238, 226, 190), RGB(232, 210, 196), RGB(226, 110, 52)},
+    {RGB(38, 58, 84), RGB(80, 108, 126), RGB(148, 164, 152), RGB(232, 208, 146), RGB(88, 106, 112), RGB(52, 64, 76), RGB(32, 38, 48),
+     RGB(255, 204, 104), RGB(255, 248, 216), RGB(214, 208, 168), RGB(54, 40, 38), RGB(148, 112, 84), RGB(20, 22, 30),
+     RGB(118, 138, 164), RGB(238, 226, 190), RGB(238, 244, 240), RGB(214, 128, 50)},
+    {RGB(74, 56, 48), RGB(142, 98, 58), RGB(212, 156, 74), RGB(250, 212, 122), RGB(140, 104, 62), RGB(78, 58, 42), RGB(44, 34, 28),
+     RGB(255, 226, 130), RGB(255, 246, 206), RGB(238, 206, 142), RGB(58, 38, 26), RGB(164, 114, 66), RGB(26, 22, 22),
+     RGB(150, 134, 108), RGB(238, 226, 190), RGB(244, 226, 180), RGB(200, 82, 40)},
+    {RGB(62, 22, 34), RGB(126, 34, 44), RGB(196, 60, 48), RGB(246, 128, 68), RGB(122, 40, 46), RGB(68, 26, 34), RGB(38, 16, 24),
+     RGB(255, 186, 88), RGB(255, 230, 198), RGB(230, 170, 140), RGB(48, 22, 24), RGB(162, 72, 54), RGB(22, 14, 20),
+     RGB(168, 112, 118), RGB(238, 226, 190), RGB(236, 194, 180), RGB(240, 176, 60)}};
 /* facing left: k crow, h wing, e eye, b beak, l leg */
 #define CW 15
 #define CH_ 10
@@ -36,7 +37,7 @@ static const char *const CROW[3][CH_] = {
     {".........kkk...", "...kkkk.khhkk..", "..kkekkkkhhkk..", "bbbkkkkkkhhkk..", "...kkkkkkhhk...", "....kkkkkkkkkk.",
      "....kkkkkkkkkkk", ".....kkkkk...kk", "......l.l......", "......l.l......"}};
 
-#define NSEG 320
+#define NSEG 400
 #define NWIN 48
 typedef struct { uint8_t x0, y0, x1, y1, th; } seg_t;
 PLAT_POOL static uint8_t bg[SH][SW], px[SH][SW];
@@ -105,16 +106,20 @@ static void sky(int st)                  /* what does not move: sky, moon, the t
                 if (rn(&r, 100) < 42) window(a, b);
         x += w + 1 + (int)rn(&r, 3);
     }
-    for (x = 0; x < SW; x++) {                            /* the ground, a broken fence, crosses */
-        int h = 64 + (int)(sn((float)x / 97.0f + 0.3f) * 2.0f);
-        box(x, h, 1, SH - h, K_INK);
-        if (x % 6 == 2 && rn(&r, 10) < 7) box(x, h - 5 + (int)rn(&r, 2), 1, 5, K_INK);
-        if (x % 6 && rn(&r, 10) < 9) dot(bg, x, h - 3, K_INK);
+    box(0, 65, SW, 1, K_FAR);                             /* the roof's edge, the street lights, their wires */
+    box(0, 66, SW, SH - 66, K_INK);
+    for (x = 3; x < SW; x += 7) dot(bg, x, 68, K_NEAR);
+    for (i = 0; i < 2; i++) {
+        int X = i ? 106 : 12, d = i ? -1 : 1;
+        box(X, 45, 1, 21, K_INK); box(X - 1, 63, 3, 3, K_INK);
+        box(i ? X - 5 : X, 44, 6, 1, K_INK); box(i ? X - 6 : X + 4, 45, 3, 1, K_WIN);
+        for (y = 47; y < 65; y++)                         /* the light it throws */
+            for (x = -(y - 44) / 3; x <= (y - 44) / 3; x++)
+                if (!(x & 1) && ((y + (x >> 1)) & 1)) dot(bg, X + d * 5 + x, y, K_WIN);
     }
-    for (i = 0; i < 4; i++) {
-        x = (i < 2 ? 5 : 84) + (int)rn(&r, 28);
-        box(x, 57, 1, 9, K_INK);
-        box(x - 2, 59, 5, 1, K_INK);
+    for (x = 0; x < SW; x++) {
+        int u = (x + 48) % 94, w = u * (94 - u) / 370;
+        dot(bg, x, 44 - 3 + w, K_INK);
     }
 }
 
@@ -124,7 +129,7 @@ static void seg(float x0, float y0, float x1, float y1, float th)
     if (sc.nseg >= NSEG) return;
     g->x0 = (uint8_t)fm_clampf(x0, 1, SW - 2); g->y0 = (uint8_t)fm_clampf(y0, 1, SH - 1);
     g->x1 = (uint8_t)fm_clampf(x1, 1, SW - 2); g->y1 = (uint8_t)fm_clampf(y1, 1, SH - 1);
-    g->th = (uint8_t)fm_clampf(th, 1, 7);
+    g->th = (uint8_t)fm_clampf(th, 1, 9);
     sc.nseg++;
 }
 static float jit(uint32_t *s, float a) { return ((float)rn(s, 201) / 100.0f - 1.0f) * a; }
@@ -137,6 +142,7 @@ static void twig(uint32_t *s, float x, float y, float ang, float len, int depth)
         nx = x + sn(ang + 1.25f) * len;                   /* cosine; angles in turns */
         ny = y - sn(ang + 1.0f) * len;
         seg(x, y, nx, ny, 1);
+        if (!depth && pct(s, 60)) seg(nx, ny, nx + 1.0f, ny, 9);                 /* a leaf that held on */
         if (depth && pct(s, 75)) twig(s, nx, ny, ang + (pct(s, 50) ? 0.11f : -0.11f), len * 0.7f, depth - 1);
         x = nx; y = ny; len *= 0.8f;
     }
@@ -187,6 +193,7 @@ static void grow(int n)                  /* the next pieces of the tree, into bg
         const seg_t *g = &sc.seg[sc.grown++];
         int dx = g->x1 - g->x0, dy = g->y1 - g->y0, m = dx < 0 ? -dx : dx, i, j;
         if ((dy < 0 ? -dy : dy) > m) m = dy < 0 ? -dy : dy;
+        if (g->th == 9) { dot(bg, g->x0, g->y0, K_LEAF); dot(bg, g->x1, g->y1 + 1, K_LEAF); continue; }
         for (i = 0; i <= m; i++) {
             int x = g->x0 + (m ? (dx * i + (dx > 0 ? m / 2 : -m / 2)) / m : 0), y = g->y0 + (m ? (dy * i + (dy > 0 ? m / 2 : -m / 2)) / m : 0);
             int flat = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy);
@@ -220,12 +227,21 @@ static void scene_step(int step)         /* a step began: the crows whose layers
         if (gr_note_at(t, step)) { sc.caw[t] = 4; if (t == L_STAB) sc.flap[t] = 4; }
 }
 
+static uint16_t pal16[NPAL];
+static void px_show(void)                /* the fat pixels, into the canvas (240 x 142) */
+{
+    int x, y;
+    cv_begin(240, 142, C_BLACK);
+    for (y = 0; y < SH; y++) {
+        uint16_t *d = cv_px + (uint32_t)y * 480u;
+        for (x = 0; x < SW; x++) d[2 * x] = d[2 * x + 1] = d[2 * x + 240] = d[2 * x + 241] = pal16[px[y][x] < NPAL ? px[y][x] : 0];
+    }
+}
 /* the frame, into the canvas (240 x 142) */
 static void scene_draw(const loop_t *l, int sel, int step, int part)
 {
-    uint16_t pal16[NK];
     uint32_t i, r, n;
-    int x, y, k;
+    int y, x, k;
     if (sc.seed != l->gseed || sc.style != l->style || !sc.nseg) {
         sc.seed = l->gseed;
         sc.style = l->style;
@@ -235,6 +251,7 @@ static void scene_draw(const loop_t *l, int sel, int step, int part)
     sc.t++;
     grow(sc.nseg / 12 + 1);
     for (i = 0; i < NK; i++) pal16[i] = swap16(SPAL[sc.style][i]);
+    pal16[V_RED] = swap16(RGB(255, 40, 30));
     if (part >= 0) { pal16[K_MOON] = swap16(BLOOD); pal16[K_MOON2] = swap16(RGB(130, 18, 22)); }   /* the SP mode: a blood moon */
     memcpy(px, bg, sizeof px);
     for (i = 0; i < sc.nwin; i++) {                       /* windows, some change with the bar */
@@ -250,7 +267,7 @@ static void scene_draw(const loop_t *l, int sel, int step, int part)
         if (sc.fly[k] < 30) {
             int f = sc.fly[k], pose = f ? (sc.t >> 1 & 1u ? 2 : 0) : sc.flap[k] ? 2 : sc.caw[k] ? 1 : 0;
             crow(px_ + (right ? -f : f) * 2, py - f * 3 / 2, pose, f ? !right : right,
-                 l->lock >> k & 1 ? K_EYE + NK : K_EYE, !f);
+                 l->lock >> k & 1 ? V_RED : K_EYE, !f);
         }
         if (sc.caw[k] && !sc.fly[k])                      /* the caw, three marks before the beak */
             for (x = 0; x < 3; x++) dot(px, px_ + (right ? 1 : -1) * (10 + (4 - sc.caw[k])), py - 10 + x * 2 - (x == 1 ? 0 : 0), K_WIN);
@@ -271,14 +288,7 @@ static void scene_draw(const loop_t *l, int sel, int step, int part)
         x = (int)((r / 97u % SW + sc.t / (3u + (i & 3u)) + (sc.t + i * 7u) / 16u % 2u) % SW);
         dot(px, x, y, K_SNOW);
     }
-    cv_begin(240, 142, C_BLACK);
-    for (y = 0; y < SH; y++) {
-        uint16_t *d = cv_px + (uint32_t)y * 480u;
-        for (x = 0; x < SW; x++) {
-            uint16_t c = px[y][x] < NK ? pal16[px[y][x]] : swap16(RGB(255, 40, 30));
-            d[2 * x] = d[2 * x + 1] = d[2 * x + 240] = d[2 * x + 241] = c;
-        }
-    }
+    px_show();
 }
 
 /* ------------------------------------------------------------------ text --- */

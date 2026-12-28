@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MPL-2.0
+# A release: a pushed tag vX.Y is built from source by The Firmware Hub's shared builder (zvenson/fm1-build), which signs
+# the package, so that the hub can show it as built from source. By hand (Run workflow) it only builds and signs, with no
+# release. Before the first tag: docs/HUB.md, above all the test on a real FM-1.
+name: release
+on:
+  push:
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  build:
+    uses: zvenson/fm1-build/.github/workflows/build.yml@v1
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      sdk: true
+      tests-block: true
+      build: |
+        set -euo pipefail
+        sudo apt-get install -y -qq libfribidi0
+        mkdir -p build/release-assets
+        if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          version=${GITHUB_REF_NAME#v}
+          ./build.sh --release "$version"
+          cp "build/grimey-$version.fwsc" build/release-assets/
+        else
+          ./build.sh
+          cp build/grimey.fwsc build/release-assets/
+        fi
+        cp build/firmware.json build/release-assets/
+      test: sh tests/run_tests.sh
+      packages: build/release-assets/*

@@ -1,16 +1,18 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Presses grimey-fm1's records: twelve two-bar pieces of our own, played by recorded instruments (CC0: VSCO 2 CE, VCSL),
-in a room, on tape, without bass; and four single instruments. Writes crate.h (linear prediction, 3 or 4 bits a sample) and WAVs to hear.
-press.py BANK.pkl crate.h WAVDIR     (BANK.pkl: inst.py SAMPLES_DIR BANK.pkl)"""
-import sys, pickle, numpy as np
+"""Presses grimey-fm1's records: scores.py played by recorded instruments (SOUNDS.md) in a room, on tape, without bass; and
+a few single instruments. Writes crate.h (codec.py) and WAVs of what the FM-1 will play.
+press.py BANK.pkl crate.h WAVDIR BYTES     (BANK.pkl: inst.py SAMPLES_DIR BANK.pkl; BYTES: how big the crate may be)"""
+import os, sys, pickle, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import codec as K
 from scipy.signal import resample_poly, butter, sosfilt, fftconvolve
 from scipy.io import wavfile
-SR, OUT, BLK = 44100, 22050, 512
+SR, OUT = 44100, 22050
 bank = pickle.load(open(sys.argv[1], "rb"))
 rng = np.random.default_rng(1973)
 
 def note(inst, m, dur, vel, att=0.004, rel=0.35, skip=0.0):
-    L = bank[inst]
+    L = bank[{'fuzz': 'jazzgtr'}.get(inst, inst)]
     s = min(L, key=lambda l: abs(l[0] - m) + (0.4 if l[0] < m - 5 else 0))
     x = s[2][int(skip * SR):]
     r = 2 ** ((m - s[0]) / 12)
@@ -21,6 +23,7 @@ def note(inst, m, dur, vel, att=0.004, rel=0.35, skip=0.0):
     d = int(dur * SR)
     if n > d: y[d:] *= np.exp(-np.arange(n - d) / (rel * SR))
     y[-200:] *= np.linspace(1, 0, 200)
+    y = amp(inst, y)
     if vel < 0.95:                                         # softer is darker
         y = sosfilt(butter(1, 1800 + 9000 * vel, fs=SR, output="sos"), y)
     return y * vel
@@ -32,37 +35,25 @@ HOW = {"knight": (1.0, .003, .30, 0, .010, .011), "upright": (1.0, .003, .28, 0,
        "pizz": (.75, .002, .3, 0, .010, 0), "flute": (.62, .03, .16, .04, .018, 0), "fluteexp": (.62, .03, .2, .04, .018, 0),
        "oboe": (.45, .03, .14, .04, .018, 0), "clarinet": (.55, .04, .16, .05, .018, 0), "trumpet": (.5, .02, .14, .03, .02, 0),
        "horn": (.55, .05, .2, .05, .02, 0), "sax": (.55, .03, .14, .03, .025, 0), "vibes": (.75, .002, .9, 0, .010, .02),
-       "bowed": (.5, .2, .8, .3, .02, 0), "psaltery": (.36, .08, .4, .1, .02, 0), "harp": (.95, .002, .9, 0, .010, .03), "organ": (.42, .03, .1, .05, .012, 0)}
+       "bowed": (.5, .2, .8, .3, .02, 0), "psaltery": (.36, .08, .4, .1, .02, 0), "harp": (.95, .002, .9, 0, .010, .03), "organ": (.42, .03, .1, .05, .012, 0),
+       "guitar": (.8, .002, .3, 0, .012, .014), "twang": (.85, .002, .5, 0, .014, .02), "jazzgtr": (.85, .002, .35, 0, .014, .018), "nylon": (.9, .002, .4, 0, .012, .02),
+       "fuzz": (.5, .004, .12, 0, .016, 0), "rhodes": (.85, .002, .3, 0, .012, .009), "wurli": (.8, .002, .25, 0, .012, .009), "pianet": (.75, .002, .2, 0, .012, .008),
+       "harmonica": (.5, .04, .15, .04, .02, 0), "tubular": (.42, .002, 1.6, 0, .014, 0), "chimes": (.7, .002, .8, 0, .010, 0), "zither": (.6, .002, .6, 0, .014, .02),
+       "zithertrem": (.6, .05, .4, .05, .02, 0), "recorder": (.42, .04, .14, .05, .02, 0), "folkharp": (.7, .002, .8, 0, .012, .035), "renorgan": (.42, .04, .12, .05, .012, 0),
+       "trombone": (.5, .03, .16, .03, .02, 0), "bassoon": (.5, .03, .14, .04, .02, 0), "vpizz": (.6, .002, .3, 0, .012, 0), "mutehorn": (.5, .02, .16, .03, .018, .004),
+       "vtrem": (.5, .12, .3, .1, .02, 0)}
+def amp(inst, y):                                          # what the electric ones were played through
+    t = np.arange(len(y)) / SR
+    if inst == "fuzz":
+        y = np.tanh(9 * y / (np.abs(y).max() + 1e-9) + .25) - np.tanh(.25); y = sosfilt(butter(2, [260, 3400], "band", fs=SR, output="sos"), y); return y / (np.sqrt(np.mean(y ** 2)) + 1e-9)
+    if inst in ("twang", "guitar"): y = y * (1 - .28 * (1 + np.sin(2 * np.pi * 5.6 * t)))
+    if inst in ("rhodes", "wurli"): y = np.tanh(1.1 * y) * (1 - .17 * (1 + np.sin(2 * np.pi * 4.7 * t)))
+    return y
 
 R = lambda x: x                                            # (beat, beats, notes, velocity)
-REC = [
- ("CELESTE", 88, 11, [("knight", [(0, 2.6, [47, 54, 61, 62], .7), (2.5, 1.4, [54, 59, 62], .45), (4, 2.4, [46, 52, 58, 61], .7), (6.5, 1.4, [52, 58, 64], .45)]),
-   ("glock", [(.5, 1, [78], .8), (1, 1, [74], .7), (1.5, 1, [73], .7), (3, 1, [71], .8), (4.5, 1, [76], .8), (5, 1, [73], .7), (6, 1.5, [70], .8), (7.5, .5, [66], .5)]),
-   ("violas", [(0, 3.9, [54, 62], .5), (4, 3.9, [52, 61], .5)])]),
- ("GIALLO", 96, 2, [("harpsi", [(i * .5, .55, [n], .85 if i % 4 == 0 else .6) for i, n in enumerate([62, 65, 69, 74, 61, 65, 69, 73, 60, 65, 69, 72, 59, 62, 68, 71])]),
-   ("violins", [(0, 3.8, [77], .5), (4, 1.9, [76], .55), (6, 1.9, [74], .5)]), ("celli", [(0, 1.9, [50], .5), (2, 1.9, [49], .5), (4, 1.9, [48], .5), (6, 1.9, [47], .55)])]),
- ("GALLOWS", 92, 7, [("upright", [(0, .6, [55, 58, 62, 67], .95), (.75, .5, [55, 58, 62], .6), (1.5, 1.6, [66], .6), (2.5, 1.2, [54, 60, 63, 66], .9), (4, .6, [55, 58, 62, 67], .95), (4.75, .5, [55, 58, 62], .6), (5.5, .5, [70], .6), (6, .5, [69], .6), (6.5, 1.4, [56, 62, 65, 68], .9)]),
-   ("pizz", [(0, .5, [55], .6), (2.5, .5, [54], .6), (4, .5, [55], .6), (6.5, .5, [56], .6)]), ("trem", [(2.4, 1.5, [78], .3), (6.4, 1.5, [77], .35)])]),
- ("WIDOW", 84, 0, [("violas", [(0, 3.8, [48, 55, 63], .7), (4, 1.9, [53, 56, 62], .7), (6, 1.9, [55, 59, 65], .65)]), ("celli", [(0, 3.8, [48], .5), (4, 1.9, [53], .5), (6, 1.9, [50], .5)]),
-   ("violin", [(0, 1.4, [79], .7), (1.5, .45, [80], .6), (2, 1.8, [79], .65), (4, .9, [77], .7), (5, .9, [75], .6), (6, 1.9, [74], .7)]), ("harp", [(0, 2, [60, 67, 72], .5), (4, 2, [60, 65, 68], .5), (6, 2, [59, 62, 67], .4)])]),
- ("FOG", 90, 4, [("vibes", [(0, 3, [55, 59, 62, 66], .7), (2.5, 1.5, [59, 64], .4), (4, 3, [54, 57, 60, 64], .7), (6.5, 1.5, [57, 63], .4)]),
-   ("flute", [(.5, .5, [71], .6), (1, 1.4, [74], .8), (2.5, .45, [73], .6), (3, .9, [71], .7), (4.5, .5, [69], .6), (5, 1.4, [72], .8), (6.5, .45, [71], .6), (7, .9, [66], .7)]), ("violas", [(0, 3.9, [52, 59], .4), (4, 3.9, [54, 60], .4)])]),
- ("CHAPEL", 80, 9, [("organ", [(0, 1.95, [57, 60, 64, 69], .7), (2, 1.95, [56, 59, 65, 68], .7), (4, 1.95, [55, 58, 64, 67], .7), (6, 1.9, [54, 57, 60, 66], .7)]),
-   ("horn", [(0, 1.8, [57], .5), (2, 1.8, [56], .5), (4, 1.8, [55], .5), (6, 1.8, [54], .5)]), ("glock", [(1, 1, [76], .5), (3, 1, [77], .5), (5, 1, [76], .5), (7, 1, [72], .5)])]),
- ("NOIR", 92, 5, [("knight", [(0, 1.8, [53, 60, 63, 67], .6), (1.75, 1, [56, 63], .4), (4, 1.8, [53, 58, 61, 64], .6), (5.75, 1, [55, 61], .4)]),
-   ("trumpet", [(0, 1.3, [72], .8), (1.5, .4, [75], .6), (2, 1.6, [74], .75), (4, .7, [73], .8), (4.75, .4, [72], .6), (5.25, .4, [70], .6), (5.75, 1.9, [67], .8)]), ("celli", [(0, 3.8, [53, 60], .4), (4, 3.8, [52, 58], .4)])]),
- ("HARP", 94, 1, [("harp", [(i * .5, 1.6, [n], .8 if i % 8 == 0 else .55) for i, n in enumerate([49, 56, 61, 64, 68, 75, 73, 68, 48, 54, 60, 63, 69, 72, 66, 63])]),
-   ("bowed", [(0, 3.9, [76], .5), (4, 3.9, [75], .5)]), ("violas", [(0, 3.9, [56, 64], .35), (4, 3.9, [54, 63], .35)])]),
- ("GLASS", 86, 6, [("psaltery", [(0, 1.4, [78], .7), (1.5, .5, [81], .6), (2, 1.8, [80], .7), (4, 1.4, [79], .7), (5.5, .5, [78], .6), (6, 1.8, [73], .7)]),
-   ("celli", [(0, 3.9, [54, 61], .6), (4, 3.9, [55, 61], .6)]), ("upright", [(0, 3, [57, 61, 66], .5), (4, 3, [58, 61, 67], .5), (3, 1, [85], .3), (7, 1, [85], .3)])]),
- ("REEDS", 94, 3, [("clarinet", [(0, .7, [63], .8), (.75, .22, [66], .6), (1, .9, [65], .7), (2, .45, [63], .7), (2.5, 1.3, [62], .75), (4, .7, [63], .8), (4.75, .22, [66], .6), (5, .9, [68], .7), (6, 1.8, [69], .75)]),
-   ("oboe", [(0, 1.9, [70], .4), (2.5, 1.3, [68], .45), (4, 1.9, [70], .4), (6, 1.8, [72], .45)]), ("pizz", [(i, .5, [n], .8) for i, n in enumerate([51, 58, 50, 56, 51, 58, 54, 57])]), ("violas", [(0, 3.9, [51, 58], .35), (4, 3.9, [51, 57], .35)])]),
- ("SAX", 86, 10, [("sax", [(0, .4, [65], .6), (.5, 1.3, [68], .8), (2, .4, [65], .6), (2.5, 1.3, [61], .8), (4, .4, [63], .6), (4.5, 1.3, [66], .8), (6, .4, [64], .7), (6.5, 1.3, [60], .8)]),
-   ("vibes", [(0, 3, [58, 61, 65, 72], .6), (4, 3, [57, 60, 63, 66], .6), (2.75, 1, [61, 68], .35), (6.75, 1, [60, 66], .35)]), ("violins", [(0, 3.9, [73], .35), (4, 3.9, [72], .35)])]),
- ("TREMOR", 90, 8, [("trem", [(0, 3.9, [56, 63], .6), (4, 3.9, [57, 63], .65), (0, 3.9, [71], .4), (4, 3.9, [72], .45)]),
-   ("knight", [(0, 1, [68, 80], .8), (1.5, .8, [79], .6), (2.5, 1.2, [75], .7), (4, 1, [69, 81], .8), (5.5, .8, [80], .6), (6.5, 1.2, [75], .7)]), ("celli", [(0, 3.8, [56], .5), (4, 3.8, [57], .5)])]),
-]
-LEADS = [("FLUTE", "fluteexp", 72, .03, .04), ("TRUMPET", "trumpet", 70, .015, .03), ("VIOLIN", "violin", 72, .05, .15), ("CELESTE", "glock", 79, .002, 0)]
+from scores import REC
+LEADS = [("FLUTE", "fluteexp", 72, .03, .04), ("TRUMPET", "trumpet", 70, .015, .03), ("VIOLIN", "violin", 72, .05, .15), ("CELESTE", "glock", 79, .002, 0),
+         ("GUITAR", "twang", 69, .002, 0), ("RHODES", "rhodes", 71, .002, 0)]
 
 def ir():                                                  # a small dark hall: a few walls, then a tail that dulls
     n = int(1.9 * SR); t = np.arange(n) / SR; h = np.zeros(n)
@@ -86,7 +77,7 @@ def master(x):
     x = x * (env / env.max() + .12) ** -.28                                # a little glue
     return x / np.abs(x).max() * .93
 def record(bpm, parts):
-    beat = 60 / bpm; n = int(round(beat * 8 * OUT / 16)) * 16 * 2          # whole slices at OUT
+    beat = 60 / bpm; n = int(round(beat * 8 * OUT / K.N)) * K.N * 2         # whole frames at OUT
     dry = np.zeros(3 * n)
     for inst, ev in parts:
         g, att, rel, skip, loose, strum = HOW[inst]
@@ -101,44 +92,11 @@ def record(bpm, parts):
     x = (dry + .55 * wet)[n: 2 * n]
     return master(tape(x, bpm))
 
-ORD = 10
-FINE = {"GIALLO", "WIDOW", "NOIR", "GLASS", "TRUMPET", "CELESTE."}      # the bright ones: 4 bits a sample, the others 3
-def lpc(x, lam):                                           # Q12, by the covariance method, as if noise lay lam under the sound
-    A = np.stack([x[ORD - 1 - k: len(x) - 1 - k] for k in range(ORD)], 1).astype(float); y = x[ORD:].astype(float)
-    G = A.T @ A
-    while 1:
-        c = np.linalg.solve(G + np.eye(ORD) * (np.trace(G) / ORD * lam + 1), A.T @ y)
-        if np.abs(c).max() < 7.99: break
-        lam *= 3
-    c = np.round(c * 4096).astype(int)
-    return c, float(np.sqrt(np.mean((y - A @ (c / 4096)) ** 2) + lam * np.mean(x.astype(float) ** 2) * np.sum((c / 4096) ** 2)))
-def pack(x, BITS):                                               # every block with every candidate at once, in a closed loop; the best stays
-    x = np.concatenate([x, np.zeros((-len(x)) % BLK)]); x = np.round(x * 32767).astype(np.int64)
-    X = x.reshape(-1, BLK); lim = 1 << BITS - 1; C, D = [], []
-    for blk in X:
-        cs, ds = [], []
-        for lam in (1e-7, 1e-6, 1e-5, 1e-4, 1e-3):
-            c, r = lpc(blk, lam)
-            for g in (.35, .5, .7, 1, 1.5, 2.3, 3.6, 6): cs.append(c); ds.append(max(1, min(65535, int(r * g * 8 / (1 << BITS) + .5))))
-        C.append(cs); D.append(ds)
-    C, D = np.array(C, np.int64), np.array(D, np.int64); nb, nc = D.shape
-    out = np.zeros((nb, nc, BLK), np.int64); q = np.zeros((nb, nc, BLK), np.int64); out[:, :, :ORD] = X[:, None, :ORD]
-    for i in range(ORD, BLK):
-        p = (C * out[:, :, i - ORD:i][:, :, ::-1]).sum(2) + 2048 >> 12
-        k = np.clip((X[:, None, i] - p) // D, -lim, lim - 1)       # levels at (k + 1/2) steps
-        q[:, :, i] = k; out[:, :, i] = np.clip(p + ((2 * k + 1) * D >> 1), -32768, 32767)
-    err = ((out - X[:, None, :]) ** 2).sum(2); j = err.argmin(1); data = bytearray()
-    for b in range(nb):
-        w = np.concatenate([[D[b, j[b]]], C[b, j[b]] & 0xFFFF, X[b, :ORD] & 0xFFFF]).astype("<u2").tobytes(); v = 0
-        for i, k in enumerate(q[b, j[b], ORD:]): v |= (int(k) & (1 << BITS) - 1) << i * BITS
-        d = w + v.to_bytes(((BLK - ORD) * BITS + 7) // 8, "little"); data += d + bytes(-len(d) % 4)
-    e = err[np.arange(nb), j]; worst = 10 * np.log10((e.max() / BLK + 1) / 32768 ** 2)
-    return data, 10 * np.log10(np.sum(x.astype(float) ** 2) / (e.sum() + 1)), out[np.arange(nb), j].reshape(-1) / 32768, worst
 
-def job(k):
+def job(k):                                                # a sound, analysed
     global rng
     if k < len(REC):
-        name, bpm, root, parts = REC[k]; rng = np.random.default_rng(100 + k)
+        name, bpm, root, parts = REC[k]; rng = np.random.default_rng(100 + sum(map(ord, name)))
         x = resample_poly(record(bpm, parts), 1, 2); x = x / np.abs(x).max() * .95
         pcs = []
         for b in range(8):                                 # the pitch classes that sound in each beat
@@ -151,26 +109,47 @@ def job(k):
         n = len(x) // 16; en = [float(np.sqrt(np.mean(x[i * n:i * n + n // 2] ** 2))) for i in range(16)]
         rise = [en[i] - .6 * float(np.sqrt(np.mean(x[(i * n - n // 2) % len(x):][: n // 2] ** 2))) for i in range(16)]
         stab = [int(i) for i in np.argsort(rise)[::-1][:4]]
-        meta = (name, bpm, root, pcs, stab, len(x))
+        pk = np.array([np.sqrt(np.mean(c ** 2)) for c in np.array_split(x, 112)]); wave = np.clip(np.round(pk / pk.max() * 15), 1, 15).astype(int).tolist()
+        meta = [name, bpm, root, pcs, stab, wave]
     else:
         name, inst, m, att, skip = LEADS[k - len(REC)]
-        y = note(inst, m, 1.0, .9, att, .18, skip)[: int(1.36 * SR)]; y[-3000:] *= np.linspace(1, 0, 3000)
-        y = sosfilt(butter(2, 9000, fs=SR, output="sos"), y); x = resample_poly(y, 1, 2); x = x / np.abs(x).max() * .95
-        meta = (name, m, len(x))
-    bits = 4 if meta[0] + ("." if k >= len(REC) else "") in FINE | {"TRUMPET."} else 3
-    d, snr, dec, worst = pack(x, bits)
-    wavfile.write("%s/%02d-%s.wav" % (sys.argv[3], k + 1, name.lower()), OUT, (dec * 32767).astype(np.int16))
-    return meta, bytes(d), (snr, worst), bits
+        y = note(inst, m, 1.0, .9, att, .18, skip)[: int(1.36 * SR) // 1024 * 1024 - 1024]; y[-3000:] *= np.linspace(1, 0, 3000)
+        y = sosfilt(butter(2, 9000, fs=SR, output="sos"), y); y = np.append(y, np.zeros(1024 + (-len(y)) % 1024)); x = resample_poly(y, 1, 2); x = x / np.abs(x).max() * .95
+        meta = [name, m]
+    x = np.round(x * 32767); assert len(x) % K.N == 0
+    return meta, x, *K.analyse(x)
+def lay(a):                                                # its lines in steps
+    X, m, nm = a; q = K.steps(m, nm); Q, _ = K.quant(X, q); return K.fix(q, Q, X)
+def finish(a):
+    (meta, x, X, m), (q, Q, D, z, c), ts, tc, path = a
+    y = K.decode(Q, 2 ** (np.repeat(q, K.WIDE, 1) / 4)); wavfile.write(path, OUT, y.astype(np.int16)); return K.encode(D, z, c, Q, ts, tc), K.nmr(x, y), y
 if __name__ == "__main__":
     from multiprocessing import Pool
-    with Pool(4) as p: res = p.map(job, range(len(REC) + len(LEADS)), chunksize=1)
-    f = open(sys.argv[2], "w"); off = 0; blob = b""; rows = []
-    for meta, d, snr, bits in res:
-        print("%-8s %5.2f s %6d B  %.1f dB, worst block at %.0f dBFS" % (meta[0], meta[-1] / OUT, len(d), *snr), meta[1:-1]); rows.append((meta, off, bits)); off += len(d); blob += d
-    f.write("/* SPDX-License-Identifier: MPL-2.0 */\n/* made by crate/press.py: our own pieces, played by CC0 recordings (VSCO 2 CE, VCSL). Linear prediction at 22050 Hz in blocks\n * of 512 samples: a step, 10 coefficients (Q12), the first 10 samples (16 bits each), then 3 or 4 bits a sample. In decimal: fm1-base looks for\n * hardware addresses in hexadecimal, and sound is none. */\n")
-    f.write("#pragma once\n#include <stdint.h>\n#define NREC %d\n#define NINST %d\ntypedef struct { const char *name; uint32_t off, len; uint8_t bits, bpm, root, stab[4]; uint16_t pcs[8]; } rec_t;\n" % (len(REC), len(LEADS)))
-    f.write("static const rec_t REC[NREC] = {\n" + "".join('    {"%s", %d, %d, %d, %d, %d, {%s}, {%s}},\n' % (m[0], o, m[5], b, m[1], m[2], ", ".join(map(str, m[4])), ", ".join("0x%03X" % q for q in m[3])) for m, o, b in rows[: len(REC)]) + "};\n")
-    f.write("typedef struct { const char *name; uint32_t off, len; uint8_t bits, note; } inst_t;\nstatic const inst_t INST[NINST] = {\n" + "".join('    {"%s", %d, %d, %d, %d},\n' % (m[0], o, m[2], b, m[1]) for m, o, b in rows[len(REC):]) + "};\n")
-    w = np.frombuffer(blob, "<u4"); f.write("static const uint32_t CRATE[%d] = {\n" % len(w))
-    for i in range(0, len(w), 12): f.write(",".join("%d" % v for v in w[i:i + 12]) + ",\n")
-    f.write("};\n"); print("total", len(blob))
+    want = int(sys.argv[4]); nr = len(REC)
+    with Pool(4) as p:
+        S = p.map(job, range(nr + len(LEADS)), chunksize=1); lo, hi = -2.0, 2.0
+        for _ in range(7):                                 # the same quality for all, as good as fits
+            nm = 2 ** ((lo + hi) / 2); Q = p.map(lay, [(s[2], s[3], nm) for s in S], chunksize=1); cs = [K.count(q[2], q[3], q[4], q[1]) for q in Q]
+            b = K.size(cs) / 8 + sum(len(s[2]) for s in S) * 2.6
+            if b > want: lo = np.log2(nm)
+            else: hi = np.log2(nm); best = (nm, Q, cs)
+        nm, Q, cs = best; ts = K.table(sum(c[0] for c in cs)); tc = [K.table(sum(c[1] for c in cs)[k]) for k in range(K.NC)]
+        R = p.map(finish, [(s, q, ts, tc, "%s/%02d-%s.wav" % (sys.argv[3], i + 1, s[0][0].lower().replace(" ", "-"))) for i, (s, q) in enumerate(zip(S, Q))], chunksize=1)
+    blob = b""; idx = []; rows = []
+    for (meta, x, _, _), (fr, r, y) in zip(S, R):
+        rows.append((meta, len(blob), len(idx), len(x))); o = 0
+        for f in fr: idx.append(o); o += len(f)
+        assert o < 65536; blob += b"".join(fr)
+        print("%-12s %5.2f s %6d B %4.1f kbps  noise %+.0f dB to the mask, worst %+.0f" % (meta[0], len(x) / OUT, o, o * 8 / (len(x) / OUT) / 1000, *r))
+    blob += bytes(8 + (-len(blob)) % 4); f = open(sys.argv[2], "w"); J = lambda v: ", ".join(map(str, v))
+    f.write("/* SPDX-License-Identifier: MPL-2.0 */\n/* made by crate/press.py: our own pieces, played by recorded instruments (crate/SOUNDS.md), at 22050 Hz in the codec of crate/codec.py.\n * In decimal: fm1-base looks for hardware addresses in hexadecimal, and sound is none. */\n")
+    f.write("#pragma once\n#include <stdint.h>\n#define NREC %d\n#define NINST %d\n#define FN %d\n#define NBAND %d\n#define NCTX %d\n" % (nr, len(LEADS), K.N, K.NB, K.NC))
+    f.write("typedef struct { const char *name; uint32_t off, len; uint16_t idx; uint8_t bpm, root, stab[4]; uint16_t pcs[8]; uint8_t wave[56]; } rec_t;   /* idx: its frames in FRAME; wave: 112 levels of 4 bits */\n")
+    f.write("enum { " + ", ".join("R_" + r[0].replace(" ", "_") for r in REC) + " };\nstatic const rec_t REC[NREC] = {\n")
+    for (n, bpm, root, pcs, stab, wv), o, i, l in rows[:nr]: f.write('    {"%s", %d, %d, %d, %d, %d, {%s}, {%s},\n     {%s}},\n' % (n, o, l, i, bpm, root, J(stab), J(pcs), J(a | b << 4 for a, b in zip(wv[::2], wv[1::2]))))
+    f.write("};\ntypedef struct { const char *name; uint32_t off, len; uint16_t idx; uint8_t note; } inst_t;\nstatic const inst_t INST[NINST] = {\n" + "".join('    {"%s", %d, %d, %d, %d},\n' % (m[0], o, l, i, m[1]) for m, o, i, l in rows[nr:]) + "};\n")
+    f.write("static const uint16_t BANDS[NBAND + 1] = {%s};\nstatic const uint8_t CTXQ[%d] = {%s};\n" % (J(K.BAND), len(K.CTX), J(K.CTX)))
+    f.write("static const uint16_t STEPC[33] = {%s};\nstatic const uint16_t LINEC[NCTX][17] = {\n%s};\n" % (J([0] + np.cumsum(ts).tolist()), "".join("    {%s},\n" % J([0] + np.cumsum(t).tolist()) for t in tc)))
+    for n, w, t in (("FRAME", idx, "uint16_t"), ("CRATE", np.frombuffer(blob, "<u4").tolist(), "uint32_t")):
+        f.write("static const %s %s[%d] = {\n" % (t, n, len(w)) + "".join(",".join(map(str, w[i:i + 14])) + ",\n" for i in range(0, len(w), 14)) + "};\n")
+    ref = np.concatenate([r[2] for r in R]).astype(np.int64); f.write("#define CRATE_SUM %d   /* what the frames add up to, to test the decoder */\n" % np.abs(ref).sum()); f.close(); print("nm %.2f, total %d + %d" % (nm, len(blob), 2 * len(idx)))

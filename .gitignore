@@ -1,3 +1,4 @@
 build/
 demos/
 web/words/
+__pycache__/

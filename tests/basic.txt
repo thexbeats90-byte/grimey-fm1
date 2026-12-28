@@ -2,10 +2,11 @@
 splashshot splash.png
 wait 1500
 expect playing 0
+expect page 0
 tap PLAY
 wait 600
 expect playing 1
-shot play.png
+shot home.png
 peakreset
 wait 1500
 expect peak_db_min -20
@@ -13,58 +14,123 @@ tap HOME
 wait 300
 expect dirty 1
 expect playing 1
-# every page button shows its own page
-tap ENV
+# FX: knob 1 vinyl, 2 reverb, 3 distortion, 4 cassette
+tap FX
 wait 50
 expect page 1
+turn K1 60
+turn K2 60
+turn K3 60
+turn K4 60
+wait 1500
+expect vinyl 100
+expect reverb 100
+expect distort 100
+expect cassette 100
+shot fx.png
+turn K1 -40
+turn K2 -40
+turn K3 -45
+turn K4 -40
+wait 100
+expect vinyl 20
+expect cassette 20
+# each button: its pages, then the tree
+tap FX
+wait 1400
+expect page 2
+shot fx2.png
+tap FX
+wait 50
+expect page 0
+tap ENV
+wait 1400
+expect page 3
+shot mixer.png
+tap ENV
+wait 1400
+expect page 4
+shot layers.png
+tap ENV
+wait 1400
+expect page 5
+shot shape.png
 tap ENV
 wait 50
-expect page 2
+expect page 0
 tap LFO
-wait 50
-expect page 3
+wait 1400
+expect page 6
+shot lfo.png
 tap GLO
-wait 50
-expect page 4
+wait 1400
+expect page 7
+shot global.png
 turn K4 -1
 wait 50
 expect bars 2
 turn K4 1
 wait 50
 expect bars 4
+# ARP: on with a random arpeggio; again, another
+expect arp 0
 tap ARP
-wait 1400
-expect page 5
-shot chop.png
+wait 1500
+expect page 8
+shot arp.png
+tap ARP
+wait 100
+turn K1 -5
+wait 100
+expect arp 0
+tap ARP
+wait 100
+turn K1 5
+wait 50
+expect arp 4
+turn K1 -5
+wait 50
+# SEQ: the white keys are slices
 tap SEQ
 wait 50
-expect page 6
-# play a step in: white key 6 writes slice 6, forwards
+expect page 9
 tapkey w5
 wait 100
 expect slot 5
 wait 1300
 shot seq.png
+tap SEQ
+wait 1300
+expect page 10
+shot chop.png
+tap EDIT
+wait 1300
+expect page 11
+shot edit.png
+# every key moves the pitch: w4 is C, the sample as it is
 tap EDIT
 wait 50
-expect page 7
+expect page 0
+key w0 down
+wait 150
+expect moved -7
+key w0 up
+wait 50
+key w8 down
+wait 150
+expect moved 7
+key w8 up
+wait 100
+expect moved 0
 turn SELECT 1
 wait 50
 expect layer 1
-turn K4 1
-wait 50
-expect lock 2
 tap SEL
 wait 700
 expect mute 2
 shot mute.png
-wait 2000
+wait 1000
 tap SEL
-press HOME
-tap SEL
-release HOME
-wait 50
-expect lock 0
 press HOME
 tap SEL
 release HOME
@@ -73,22 +139,52 @@ expect lock 2
 turn SELECT -1
 turn PRESET 1
 wait 1400
-expect rec 2
 shot record.png
-# keep it in slot 3, make another, bring it back
+# SAVE: a page of 32 places. Into A3, another loop into A4, then back
 press SAVE
 tapkey w2
 release SAVE
 wait 100
 expect dirty 0
 tap HOME
-wait 1400
-shot loop.png
-press HOME
-tapkey w2
-release HOME
 wait 100
-expect rec 2
+expect page 0
+expect dirty 1
+tap SAVE
+wait 100
+expect page 12
+expect place 2
+turn K1 1
+wait 100
+expect place 3
+expect used 0
+tap SAVE
+wait 1400
+expect used 1
+expect dirty 0
+shot save.png
+tapkey w2
+wait 100
+expect place 2
+expect lock 2
+tap OCT+
+wait 50
+expect place 18
+expect used 0
+turn K3 1
+wait 500
+expect used 1
+turn K4 1
+wait 50
+turn K4 1
+wait 50
+expect used 1
+turn K4 1
+wait 100
+expect used 0
+tap OCT-
+wait 50
+expect used 1
 tap REC
 wait 300
 expect part 0
@@ -97,12 +193,14 @@ shot sp.png
 tap REC
 wait 100
 expect playing 0
-tap SAVE
-wait 100
 reboot
 wait 900
-expect rec 2
 expect lock 2
+tap SAVE
+wait 100
+tapkey w3
+wait 100
+expect used 1
 key w4 down
 wait 200
 key w4 up

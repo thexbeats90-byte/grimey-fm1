@@ -29,13 +29,13 @@ static uint32_t rn(uint32_t *s, uint32_t n) { return (gr_rand(s) >> 8) % n; }
 static int pct(uint32_t *s, uint32_t p) { return rn(s, 100) < p; }
 
 /* ------------------------------------------------------------ the loops --- */
-enum { R_CELESTE, R_GIALLO, R_GALLOWS, R_WIDOW, R_FOG, R_CHAPEL, R_NOIR, R_HARP, R_GLASS, R_REEDS, R_SAX, R_TREMOR };
-typedef struct { uint8_t rec[6], plo, phi, cut, drive, echo, room, width, wow, chop, repeat, reverse, holes, swing, ghost, lead, stab; } style_t;
+#define NDIG 10
+typedef struct { uint8_t rec[NDIG], plo, phi, cut, vinyl, room, dist, tape, echo, width, chop, repeat, reverse, holes, swing, flip, lead, stab; } style_t;
 static const style_t STY[NSTYLE] = {                      /* the records it digs for, how far it slows them, its sound */
-    {{R_GALLOWS, R_NOIR, R_CELESTE, R_WIDOW, R_TREMOR, R_CHAPEL}, 7, 10, 66, 28, 10, 28, 35, 26, 45, 15, 10, 10, 57, 45, 35, 40},
-    {{R_CELESTE, R_CELESTE, R_GLASS, R_FOG, R_GIALLO, R_TREMOR}, 7, 10, 74, 20, 14, 34, 45, 36, 22, 8, 10, 6, 58, 50, 25, 25},
-    {{R_FOG, R_SAX, R_HARP, R_REEDS, R_WIDOW, R_GLASS}, 8, 12, 78, 16, 18, 30, 50, 34, 10, 5, 8, 0, 55, 50, 30, 15},
-    {{R_TREMOR, R_GALLOWS, R_GIALLO, R_CHAPEL, R_HARP, R_REEDS}, 6, 11, 76, 40, 12, 24, 40, 18, 70, 35, 25, 18, 56, 50, 25, 60}};
+    {{R_SHADOWS, R_GALLOWS, R_NOIR, R_DON, R_WIDOW, R_HUSTLER, R_LAST_CALL, R_CONSIGLIERE, R_CHAPEL, R_VELVET}, 7, 10, 86, 24, 30, 14, 26, 10, 35, 45, 15, 10, 10, 57, 55, 35, 40},
+    {{R_CELESTE, R_DON, R_WARD_9, R_SMOKE, R_GIALLO, R_OPIUM, R_ACID, R_PIANETA, R_VESPERS, R_TREMOR}, 7, 10, 90, 30, 34, 10, 30, 14, 45, 22, 8, 10, 6, 58, 25, 25, 25},
+    {{R_FOG, R_MIRAGE, R_ROMA, R_SMOKE, R_DUST_BOWL, R_VELVET, R_ACID, R_LAST_CALL, R_HUSTLER, R_OPIUM}, 8, 11, 94, 26, 30, 6, 22, 18, 50, 10, 5, 8, 0, 55, 10, 30, 15},
+    {{R_TREMOR, R_DUEL, R_CONSIGLIERE, R_GALLOWS, R_VESPERS, R_PIANETA, R_GIALLO, R_WARD_9, R_CHAPEL, R_SHADOWS}, 6, 10, 92, 20, 26, 28, 36, 12, 40, 65, 35, 25, 18, 56, 30, 25, 60}};
 
 int gr_ntimb(int lay) { return lay == L_LOOP ? NREC : lay == L_GHOST ? NGHOST : lay == L_LEAD ? NINST : lay == L_STAB ? 4 : NDUST; }
 static float ratio(const loop_t *l) { return fm_exp2f(((float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f) / 12.0f); }
@@ -49,7 +49,17 @@ void gr_defaults(loop_t *l)
     for (i = 0; i < sizeof *l; i++) b[i] = 0;
     for (i = 0; i < NLAY; i++) l->level[i] = LV[i];
     for (i = 0; i < NSLOTS; i++) l->ed[i] = 0xFF;
-    l->style = ST_BUFFALO; l->bars = 4; l->bpm = 70; l->swing = 56; l->pitch = 9; l->length = 100; l->tune = 50; l->locut = 20; l->flutter = 15;
+    l->style = ST_BUFFALO; l->bars = 4; l->bpm = 70; l->swing = 56; l->pitch = 9; l->length = 100; l->tune = 50; l->locut = 38; l->flutter = 10;
+    l->low = l->mid = l->high = 50; l->flip = 12; l->etime = 3; l->trate = 1; l->arate = 1; l->arange = 1; l->arnd = 20;
+}
+void gr_new_arp(loop_t *l, uint32_t seed)
+{
+    static const uint8_t RATE[6] = {1, 1, 2, 3, 3, 4};
+    l->aseed = gr_rand(&seed);
+    l->arp = (uint8_t)(1 + rn(&seed, NARP - 1));
+    l->arate = RATE[rn(&seed, 6)];
+    l->arange = (uint8_t)(1 + rn(&seed, 2));
+    l->arnd = (uint8_t)(rn(&seed, 13) * 5);
 }
 void gr_new_layer(loop_t *l, int lay, uint32_t seed)
 {
@@ -65,16 +75,19 @@ void gr_new(loop_t *l, uint32_t seed, int sound)
     int i, old = l->rec;
     if (!(l->lock >> L_LOOP & 1u)) {
         l->gseed = gr_rand(&s);
-        for (i = 0; i < 8 && l->rec == old; i++) l->rec = t->rec[rn(&s, 6)];     /* always another record */
+        for (i = 0; i < 8 && l->rec == old; i++) l->rec = t->rec[rn(&s, NDIG)];     /* always another record */
         l->timb[L_LOOP] = l->rec;
         l->pitch = (uint8_t)(t->plo + rn(&s, (uint32_t)(t->phi - t->plo + 1)));
         l->start = pct(&s, 70) ? 0 : (uint8_t)(4 * rn(&s, 4));
         l->bpm = (uint8_t)gr_natural_bpm(l);
+        l->flip = 12;                                     /* every other bar lower or higher, the Queensbridge way */
+        if (pct(&s, t->flip)) { static const uint8_t FL[6] = {9, 10, 7, 11, 15, 9}; l->flip = FL[rn(&s, 6)]; }
+        if (l->arp) gr_new_arp(l, gr_rand(&s));
     }
     for (i = 0; i < NLAY; i++)
         if (!(l->lock >> i & 1u)) gr_new_layer(l, i, gr_rand(&s));
     if (sound) {
-        l->cut = t->cut; l->drive = t->drive; l->echo = t->echo; l->room = t->room; l->width = t->width; l->wow = t->wow;
+        l->cut = t->cut; l->vinyl = t->vinyl; l->room = t->room; l->dist = t->dist; l->tape = t->tape; l->echo = t->echo; l->width = t->width;
         l->chop = t->chop; l->repeat = t->repeat; l->reverse = t->reverse; l->holes = t->holes; l->swing = t->swing;
     }
     l->timb[L_DUST] = DU_VINYL;
@@ -90,19 +103,20 @@ typedef struct {
 
 static void gen_slots(const loop_t *l, uint8_t *o)
 {
-    uint32_t s = l->seed[L_LOOP] ^ 0x51CEu, k;
+    uint32_t s = l->seed[L_LOOP] ^ 0x51CEu, k, m, r = l->seed[L_LOOP] >> 7;
     int i, j, cur = l->start;
     for (i = 0; i < NSLOTS; i++) {                        /* two bars, then the same again with another end */
-        int in = i & 15;
+        uint32_t in = (uint32_t)i & 15u, mix = in * 7u + r + (i >= 28 ? 5u : 0u);
         if (i >= 16 && i < 28) { o[i] = o[i - 16]; cur = (o[i] & 15) + 1; continue; }
-        if (in == 0) cur = l->start;
-        else if (!(in & 1) && pct(&s, l->chop)) {         /* a jump: back to the top, to a strong slice, or anywhere */
-            k = rn(&s, 10);
-            cur = k < 4 ? l->start : k < 8 ? REC[l->rec].stab[k - 4] : (int)rn(&s, 8) * 2;
+        k = rn(&s, 10); m = rn(&s, 8);                    /* drawn whether used or not: a knob only adds to what is there, */
+        if (in == 0) cur = l->start;                      /* a slot at a time as it opens */
+        else if (!(in & 1u) && ((in / 2u * 3u + r) % 7u) * 14u + 7u <= l->chop) {      /* a jump: back to the top, to a strong slice, or anywhere */
+            j = k < 4 ? l->start : k < 8 ? REC[l->rec].stab[k - 4] : (int)m * 2;
+            cur = j == (cur & 15) ? cur + 4 : j;
         }
-        k = rn(&s, 100);
-        j = in == 0 ? PL_FWD : pct(&s, l->holes) && (in & 1) ? PL_OFF : k < (uint32_t)l->reverse / 2u ? PL_REV : PL_FWD;
-        k = j == PL_FWD && in > 1 && pct(&s, l->repeat / 2u) ? 1u + rn(&s, 2) : 0u;
+        j = in == 0 ? PL_FWD : (in & 1u) && ((in / 2u * 3u + r / 7u) & 7u) * 12u + 6u <= l->holes ? PL_OFF
+            : (mix * 3u & 15u) * 12u + 6u <= l->reverse ? PL_REV : PL_FWD;
+        k = j == PL_FWD && in > 1 && ((mix + 8u) & 15u) * 7u + 4u <= l->repeat ? 1u + (m & 1u) : 0u;
         o[i] = (uint8_t)((cur & 15) | j << 4 | (int)k << 6);
         cur++;
     }
@@ -176,70 +190,162 @@ static volatile uint8_t pend, pend_restart;
 static uint32_t noise = 0x1234567u;
 static inline float nz(void) { noise = noise * 1664525u + 1013904223u; return (float)(int32_t)noise * 4.6566e-10f; }
 
-/* ------------------------------------------------------------- playback --- */
-#define NV 12
-#define BLK 512u
-#define ORD 10
-typedef struct {
-    uint8_t on, lay, live, rel, src, pp;   /* src: a record, or NREC + an instrument; pp: to and fro in [lo, hi) */
-    int16_t note, rev;
-    int32_t ip, lo, hi, gate;
-    uint32_t left, age;                    /* samples still to play of a sound that ends */
-    float fr, inc, env, att, rk, vel, y;
-    uint32_t tag[2];
-} voice_t;
-static voice_t V[NV];
-GR_BIG static int16_t vc[NV][2][BLK];    /* two decoded blocks a voice */
-static uint32_t v_clock;
+/* ----------------------------------------------------------- the crate --- */
+/* crate/codec.py's frames: 512 lines, from a range coder with fixed tables, through an MDCT; each overlaps the next. They
+ * are kept, the 28 last used, so that voices on the same record share them, backwards too. */
+#define NFR 28
+#define FFT (FN / 2)
+GR_BIG static int16_t fr_b[NFR][2 * FN];
+static uint32_t fr_tag[NFR], fr_use[NFR], fr_clock;       /* a frame of FRAME[] + 1 */
+static float d_win[FN], d_tw[FFT][2], d_step[64], d_x[FN], d_z[FFT][2];
+typedef struct { const uint8_t *p, *end; uint32_t code, rng; } rc_t;
 
-static void unpack(int16_t *o, uint32_t off, int bits, uint32_t b)
+static void rc_norm(rc_t *r) { while (r->rng < 1u << 24) { r->code = r->code << 8 | (r->p < r->end ? *r->p : 0u); r->p++; r->rng <<= 8; } }
+static int rc_sym(rc_t *r, const uint16_t *cum)
 {
-    uint32_t sz = (2u + 4u * ORD + ((BLK - ORD) * (uint32_t)bits + 7u) / 8u + 3u) & ~3u, i, w, m = (1u << bits) - 1u, acc = 0, nb = 0;
-    const uint8_t *d = (const uint8_t *)CRATE + off + b * sz;
-    int32_t sh = d[0] | d[1] << 8, c[ORD], k, x;
-    for (i = 0; i < ORD; i++) {
-        c[i] = (int16_t)(d[2 + 2 * i] | d[3 + 2 * i] << 8);
-        o[i] = (int16_t)(d[2 + 2 * ORD + 2 * i] | d[3 + 2 * ORD + 2 * i] << 8);
+    uint32_t q = r->rng >> 12, i = 0;
+    while (cum[i + 1] * q <= r->code) { if (cum[i + 1] >= 4096u) break; i++; }
+    r->code -= cum[i] * q;
+    r->rng = (uint32_t)(cum[i + 1] - cum[i]) * q;
+    rc_norm(r);
+    return (int)i;
+}
+static uint32_t rc_bit(rc_t *r)
+{
+    uint32_t q = r->rng >> 1, b = r->code >= q;
+    if (b) r->code -= q;
+    r->rng = q;
+    rc_norm(r);
+    return b;
+}
+static uint32_t src_off(int s) { return s < NREC ? REC[s].off : s < NREC + NINST ? INST[s - NREC].off : (uint32_t)sizeof CRATE; }
+static int32_t src_len(int s) { return (int32_t)(s < NREC ? REC[s].len : INST[s - NREC].len); }
+static uint32_t src_idx(int s) { return s < NREC ? REC[s].idx : INST[s - NREC].idx; }
+
+static void dct4(void)                   /* d_x in place, through a complex transform of half the length */
+{
+    uint32_t n, j = 0, h, k;
+    for (n = 0; n < FFT; n++) {                           /* turned, and in the order the butterflies want */
+        float a = d_x[2 * n], b = d_x[FN - 1 - 2 * n], c = d_tw[n][0], s = d_tw[n][1];
+        d_z[j][0] = a * c + b * s;
+        d_z[j][1] = b * c - a * s;
+        for (k = FFT >> 1; j & k; k >>= 1) j ^= k;
+        j |= k;
     }
-    d += 2 + 4 * ORD;
-    for (i = ORD; i < BLK; i++) {
-        int64_t p = 2048;
-        for (k = 0; k < ORD; k++) p += (int64_t)c[k] * o[(int32_t)i - 1 - k];
-        if (nb < (uint32_t)bits) { acc |= (uint32_t)*d++ << nb; nb += 8; }
-        w = acc & m; acc >>= bits; nb -= (uint32_t)bits;
-        k = w > m >> 1 ? (int32_t)w - (int32_t)m - 1 : (int32_t)w;
-        x = (int32_t)(p >> 12) + ((2 * k + 1) * sh >> 1);
-        o[i] = (int16_t)lim(x, -32768, 32767);
+    for (h = 1; h < FFT; h <<= 1)
+        for (k = 0; k < h; k++) {
+            uint32_t t = k * (512u / h);                  /* k / 2h of a turn, in 1024ths */
+            float c = g_sin[(t + 256u) & 1023u], s = g_sin[t];
+            for (n = k; n < FFT; n += 2 * h) {
+                float *u = d_z[n], *v = d_z[n + h], re = v[0] * c + v[1] * s, im = v[1] * c - v[0] * s;
+                v[0] = u[0] - re; v[1] = u[1] - im;
+                u[0] += re; u[1] += im;
+            }
+        }
+    for (n = 0; n < FFT; n++) {
+        float c = d_tw[n][0], s = d_tw[n][1], a = d_z[n][0], b = d_z[n][1];
+        d_x[2 * n] = (a * c + b * s) * 0.0625f;           /* sqrt(2 / 512) */
+        d_x[FN - 1 - 2 * n] = (a * s - b * c) * 0.0625f;
     }
 }
-static inline float smp(voice_t *v, int32_t i)
+static int16_t r16(float x) { return (int16_t)lim((int32_t)(x + (x < 0.0f ? -0.5f : 0.5f)), -32768, 32767); }
+static void unpack(int16_t *o, int src, uint32_t f)
 {
-    int inst = v->src >= NREC;
-    int32_t n = (int32_t)(inst ? INST[v->src - NREC].len : REC[v->src].len);
-    uint32_t b, h;
-    int vi = (int)(v - V);
-    if (inst) { if (i < 0 || i >= n) return 0.0f; }
-    else { while (i < 0) i += n; while (i >= n) i -= n; } /* a record goes round */
-    b = (uint32_t)i / BLK; h = b & 1u;
-    if (v->tag[h] != b) {
-        v->tag[h] = b;
-        unpack(vc[vi][h], inst ? INST[v->src - NREC].off : REC[v->src].off, inst ? INST[v->src - NREC].bits : REC[v->src].bits, b);
+    const uint8_t *base = (const uint8_t *)CRATE + src_off(src);
+    const uint16_t *ix = FRAME + src_idx(src);
+    uint32_t nf = (uint32_t)src_len(src) / FN, i, k, a, a1, a2;
+    int last = 24, d;
+    rc_t r = {base + ix[f], f + 1u < nf ? base + ix[f + 1u] : (const uint8_t *)CRATE + src_off(src + 1), 0, 0};
+    for (i = 0; i < 4; i++) { r.code = r.code << 8 | (r.p < r.end ? *r.p : 0u); r.p++; }
+    r.rng = 0xFFFFFFFFu;
+    a1 = a2 = 0;
+    for (i = 0; i < NBAND; i++) {
+        float st;
+        d = rc_sym(&r, STEPC);
+        if (d == 31) { for (k = BANDS[i]; k < BANDS[i + 1]; k++) d_x[k] = 0.0f; a1 = a2 = 0; continue; }
+        last = lim(last + d - 15, 0, 63);
+        st = d_step[last];
+        for (k = BANDS[i]; k < BANDS[i + 1]; k++) {
+            uint32_t c = 2u * a1 + a2;
+            a = (uint32_t)rc_sym(&r, LINEC[CTXQ[c > 28u ? 28u : c]]);
+            if (a == 15u) {                               /* a big one: its length, then its bits */
+                uint32_t n = 0, v = 0, j;
+                while (n < 15u && !rc_bit(&r)) n++;
+                for (v = 1, j = 0; j < n; j++) v = v << 1 | rc_bit(&r);
+                a = v + 14u;
+            }
+            d_x[k] = a ? (float)a * (rc_bit(&r) ? -st : st) : 0.0f;
+            a2 = a1; a1 = a;
+        }
     }
-    return (float)vc[vi][h][(uint32_t)i & (BLK - 1u)];
+    dct4();
+    for (i = 0; i < FN / 2; i++) {                        /* unfolded, windowed */
+        o[i] = r16(d_x[FN / 2 + i] * d_win[i]);
+        o[FN / 2 + i] = r16(-d_x[FN - 1 - i] * d_win[FN / 2 + i]);
+        o[FN + i] = r16(-d_x[FN / 2 - 1 - i] * d_win[FN - 1 - i]);
+        o[FN + FN / 2 + i] = r16(-d_x[i] * d_win[FN / 2 - 1 - i]);
+    }
+}
+static uint8_t frame(int src, uint32_t f)                 /* where it is, unpacked if it was not */
+{
+    uint32_t tag = src_idx(src) + f + 1u, i, old = 0;
+    for (i = 0; i < NFR; i++) {
+        if (fr_tag[i] == tag) { fr_use[i] = ++fr_clock; return (uint8_t)i; }
+        if ((int32_t)(fr_use[i] - fr_use[old]) < 0) old = i;
+    }
+    unpack(fr_b[old], src, f);
+    fr_tag[old] = tag;
+    fr_use[old] = ++fr_clock;
+    return (uint8_t)old;
+}
+static void crate_init(void)
+{
+    uint32_t i;
+    for (i = 0; i < FN; i++) { float s = fm_sinf(FM_TWO_PI * ((float)i + 0.5f) / (4.0f * FN)); d_win[i] = fm_sinf(FM_TWO_PI * 0.25f * s * s); }
+    for (i = 0; i < FFT; i++) { float t = FM_TWO_PI * (float)(4u * i + 1u) / (8.0f * FN); d_tw[i][0] = fm_sinf(t + FM_TWO_PI * 0.25f); d_tw[i][1] = fm_sinf(t); }
+    for (i = 0; i < 64; i++) d_step[i] = fm_exp2f((float)i * 0.25f);
+}
+
+/* ------------------------------------------------------------- playback --- */
+#define NV 12
+typedef struct {
+    uint8_t on, lay, live, rel, src, pp;   /* src: a record, or NREC + an instrument; pp: to and fro in [lo, hi) */
+    uint8_t full, s0, s1;                  /* full: h holds the four samples round ip; the frames in use */
+    int16_t note, rev;
+    int32_t ip, lo, hi, gate, blk;
+    float fr, inc, env, att, rk, vel, h[4];
+} voice_t;
+static voice_t V[NV];
+static volatile uint8_t nv = NV;          /* how many may sound: fewer when the FM-1 is short of time (gr_load) */
+
+static float smp(voice_t *v, int32_t i)
+{
+    int32_t n = src_len(v->src), b;
+    uint32_t k;
+    if (v->src >= NREC) { if (i < 0 || i >= n) return 0.0f; }
+    else { while (i < 0) i += n; while (i >= n) i -= n; } /* a record goes round */
+    b = i / FN;
+    k = src_idx(v->src) + 1u;
+    if (v->blk != b || fr_tag[v->s0] != k + (uint32_t)b || fr_tag[v->s1] != k + (uint32_t)((b + 1) * FN >= n ? 0 : b + 1)) {
+        v->s0 = frame(v->src, (uint32_t)b);
+        v->s1 = frame(v->src, (uint32_t)((b + 1) * FN >= n ? 0 : b + 1));
+        v->blk = b;
+    }
+    i &= FN - 1;
+    return (float)(fr_b[v->s0][FN + i] + fr_b[v->s1][i]);
 }
 static voice_t *start(int lay, int src, int32_t at, int rev, float inc, int32_t gate, float vel, int live, int note, float att)
 {
     voice_t *v = 0;
     float worst = 1e9f;
     int i;
-    for (i = 0; i < NV; i++) {
+    for (i = 0; i < nv; i++) {
         float q = !V[i].on ? -1.0f : V[i].env * (V[i].rel ? 0.2f : 1.0f) + (V[i].live ? 1.0f : 0.0f);
         if (q < worst) { worst = q; v = &V[i]; }
     }
     v->on = 1; v->lay = (uint8_t)lay; v->src = (uint8_t)src; v->live = (uint8_t)live; v->rel = 0; v->pp = 0; v->note = (int16_t)note;
-    v->ip = at; v->rev = (int16_t)rev; v->fr = 0.0f; v->inc = inc; v->gate = gate; v->vel = vel; v->env = 0.0f; v->age = v_clock++;
-    v->att = 1.0f / (att * GR_SR); v->rk = decay(0.05f); v->left = 0xFFFFFFFFu; v->tag[0] = v->tag[1] = 0xFFFFFFFFu;
-    if (src >= NREC) v->left = INST[src - NREC].len;
+    v->ip = at; v->rev = (int16_t)rev; v->fr = 0.0f; v->inc = inc; v->gate = gate; v->vel = vel; v->env = 0.0f; v->full = 0; v->blk = -1;
+    v->att = 1.0f / (att * GR_SR); v->rk = decay(0.05f);
     return v;
 }
 static float voice(voice_t *v, float speed)
@@ -249,18 +355,21 @@ static float voice(voice_t *v, float speed)
     if (v->gate > 0 && --v->gate == 0) v->rel = 1;
     if (v->rel) { v->env *= v->rk; if (v->env < 0.0005f) { v->on = 0; return 0.0f; } }
     else if (v->env < 1.0f) { v->env += v->att; if (v->env > 1.0f) v->env = 1.0f; }
-    a = smp(v, i - s); b = smp(v, i); c = smp(v, i + s); d = smp(v, i + 2 * s);
+    if (!v->full) { for (n = 0; n < 4; n++) v->h[n] = smp(v, i + s * (n - 1)); v->full = 1; }
+    a = v->h[0]; b = v->h[1]; c = v->h[2]; d = v->h[3];
     y = b + 0.5f * f * (c - a + f * (2.0f * a - 5.0f * b + 4.0f * c - d + f * (3.0f * (b - c) + d - a)));   /* Hermite */
     f += v->inc * speed;
     n = (int32_t)f;
     v->fr = f - (float)n;
-    v->ip = i + s * n;
+    if (n > 3) { i += s * n; v->full = 0; }
+    else for (; n > 0; n--) { i += s; v->h[0] = v->h[1]; v->h[1] = v->h[2]; v->h[2] = v->h[3]; v->h[3] = smp(v, i + 2 * s); }
     if (v->src < NREC) {
-        int32_t len = (int32_t)REC[v->src].len;
-        if (v->pp) { if (v->ip >= v->hi) { v->ip = v->hi - 1; v->rev = 1; } else if (v->ip < v->lo) { v->ip = v->lo; v->rev = 0; } }
-        else if (v->ip >= len) v->ip -= len;
-        else if (v->ip < 0) v->ip += len;
-    } else if (v->ip >= (int32_t)INST[v->src - NREC].len) { v->on = 0; }
+        int32_t len = src_len(v->src);
+        if (v->pp) { if (i >= v->hi) { i = v->hi - 1; v->rev = 1; v->full = 0; } else if (i < v->lo) { i = v->lo; v->rev = 0; v->full = 0; } }
+        else if (i >= len) i -= len;
+        else if (i < 0) i += len;
+    } else if (i >= src_len(v->src)) { v->on = 0; }
+    v->ip = i;
     return y * (1.0f / 32768.0f) * v->env * v->vel;
 }
 
@@ -271,8 +380,9 @@ static int32_t pos, len, nstep, nat, spp;                 /* samples into the lo
 static volatile int32_t part = -1, shown_step = -1;
 static int32_t gap;                      /* samples of silence left between the parts */
 static volatile uint8_t mask = 0x1F;
-static float lev[NLAY], speed = 1.0f;
-static struct { int32_t n, per, in, sl; } rq;             /* a slot's repeats still to come */
+static float lev[NLAY], speed = 1.0f, trans = 1.0f;       /* trans: the key held on the loop, as a ratio */
+static struct { uint8_t key[8], n; int32_t t, in, per, k, up; } ar;            /* the keys held on the loop, and the arpeggio */
+static struct { int32_t n, per, in, sl; float up; } rq;             /* a slot's repeats still to come */
 
 static int32_t step_at(const pat_t *p, int32_t s)         /* sixteenths swing, off-beat eighths half as much */
 {
@@ -298,13 +408,17 @@ static void hush(int lay, float t)       /* the loop's sounds let go (lay -1: al
         if (V[i].on && !V[i].live && (lay < 0 || V[i].lay == lay)) { V[i].rel = 1; V[i].rk = decay(t); }
 }
 static float g_inc(const loop_t *l) { return 0.5f * ratio(l); }                 /* the crate is at 22050 Hz */
+static float flip(const loop_t *l, int step) { return step >> 4 & 1 ? (float)l->flip - 12.0f : 0.0f; }
 static int32_t slice_at(const loop_t *l, int s) { return (int32_t)(REC[l->rec].len / NSLICE) * (s & 15); }
 static float g_att(const loop_t *l) { return 0.003f + (float)(l->attack * l->attack) * 0.000025f; }
-static void cut_in(const loop_t *l, int sl, int rev, int32_t dur)               /* the main loop: one slice at a time */
+static float g_tail(const loop_t *l) { return 0.012f + (float)(l->release * l->release) * 0.00009f; }
+static void cut_in(const loop_t *l, int sl, int rev, int32_t dur, float semi)   /* the main loop: one slice at a time */
 {
     int32_t a = slice_at(l, sl), g = l->length >= 100 ? 0 : (int32_t)((float)dur * (0.08f + 0.0092f * (float)l->length));
-    hush(L_LOOP, 0.012f);
-    start(L_LOOP, l->rec, rev ? a + (int32_t)(REC[l->rec].len / NSLICE) - 1 : a, rev, g_inc(l), g, 0.92f, 0, 0, g_att(l));
+    voice_t *v;
+    hush(L_LOOP, g_tail(l));
+    v = start(L_LOOP, l->rec, rev ? a + (int32_t)(REC[l->rec].len / NSLICE) - 1 : a, rev, g_inc(l) * fm_exp2f(semi / 12.0f), g, 0.92f, 0, 0, g_att(l));
+    v->rk = decay(0.05f + g_tail(l));
 }
 static int32_t until_next(const pat_t *p, int s)          /* samples to the loop's next cut */
 {
@@ -332,29 +446,80 @@ static void lead(const loop_t *l, int note, float semi, int32_t gate, int live, 
     voice_t *v = start(L_LEAD, NREC + i, 0, 0, 0.5f * fm_exp2f(((float)note + semi - (float)INST[i].note) / 12.0f), gate, vel, live, note, 0.003f);
     v->rk = decay(0.35f);
 }
+/* the arpeggio: the sample itself, a short piece a note, on the chord held or on a dark one of its own. What it plays
+ * hangs only on its seed and the place in the loop: a loop repeats, another seed is another arpeggio. */
+static int32_t ar_per(const loop_t *l)
+{
+    static const uint8_t R[NRATE] = {48, 24, 16, 12, 8, 6};                    /* twelfths of a step */
+    return spp * R[l->arate % NRATE] / 12;
+}
+static int arp_pick(const loop_t *l, const uint8_t *at, int32_t k, int step, int *slice, int *how)   /* its note k: semitones; how: 0 silent, 1, 2 backwards */
+{
+    static const int8_t SH[6][4] = {{0, 3, 7, 10}, {0, 3, 6, 9}, {0, 7, 12, 15}, {0, 3, 7, 12}, {-5, 0, 3, 7}, {0, 1, 7, 8}};
+    uint32_t h = (l->aseed ^ (uint32_t)k * 2654435761u) | 1u, s0 = l->aseed;
+    int n = lim(ar.n, 0, 8), i, j, m, semi[8], g;
+    *slice = at[step / 2];
+    *how = 1;
+    gr_rand(&h); gr_rand(&h);
+    if (n > 1) {                                          /* the keys held, from the lowest */
+        for (i = 0; i < n; i++) semi[i] = ar.key[i] - 60;
+        for (i = 1; i < n; i++) for (j = i; j && semi[j - 1] > semi[j]; j--) { m = semi[j]; semi[j] = semi[j - 1]; semi[j - 1] = m; }
+    } else {
+        const int8_t *c = SH[rn(&s0, 6)];
+        for (i = 0; i < 4; i++) semi[i] = c[i] + (n ? ar.key[0] - 60 : 0);
+        n = 4;
+    }
+    m = n * lim(l->arange, 1, 3);
+    if (l->arp == AR_UP) i = (int)(k % m);
+    else if (l->arp == AR_DOWN) i = m - 1 - (int)(k % m);
+    else if (l->arp == AR_BOTH) { j = m > 1 ? 2 * m - 2 : 1; i = (int)(k % j); if (i >= m) i = j - i; }
+    else i = (int)rn(&h, (uint32_t)m);
+    g = semi[i % n] + 12 * (i / n) - (l->arange > 1 ? 12 : 0);
+    if (pct(&h, l->arnd)) {                               /* chance: another piece, a hole, backwards, an octave */
+        i = (int)rn(&h, 10);
+        if (i < 5) *slice = i < 3 ? REC[l->rec].stab[rn(&h, 4)] : (int)rn(&h, NSLICE);
+        else if (i == 5) *how = 0;
+        else if (i < 8) *how = 2;
+        else g += 12;
+    }
+    return g;
+}
+static void arp_note(const pat_t *p, int32_t k, int32_t at)
+{
+    const loop_t *l = &p->l;
+    int step = (int)(at / spp) % p->steps, sl, how, g = arp_pick(l, p->at, k, step, &sl, &how);
+    int32_t q = src_len(l->rec) / NSLICE, a = q * sl, per = ar_per(l);
+    if (!how) return;
+    hush(L_LOOP, 0.02f + g_tail(l));
+    start(L_LOOP, l->rec, how == 2 ? a + q - 1 : a, how == 2, g_inc(l) * fm_exp2f(((float)g + flip(l, step)) / 12.0f), (int32_t)((float)per * (0.3f + 0.0065f * (float)l->length)),
+          k & 3 ? 0.8f : 0.95f, 0, 0, 0.002f + (float)(l->attack * l->attack) * 0.000006f)->rk = decay(0.05f + g_tail(l));
+}
 static void fire(const pat_t *p, int s)
 {
     const loop_t *l = &p->l;
     const ev_t *e = &p->e[L_LOOP][s];
-    float tr = (float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f;
+    float fl = flip(l, s), tr = (float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f + fl, up = fm_exp2f(fl / 12.0f);
+    int moved = trans != 1.0f;
     shown_step = s;
-    if (!(s & 1) && (p->slot[s / 2] >> 4 & 3) != PL_ON) {
+    if (l->arp) {
         rq.n = 0;
-        if (!e->on || !(mask & 1u << L_LOOP)) {
-            hush(L_LOOP, 0.02f);
+    } else if (!(s & 1) && ((p->slot[s / 2] >> 4 & 3) != PL_ON || moved)) {    /* moved by a key: cut at every slot, to keep time */
+        rq.n = 0;
+        if (!(mask & 1u << L_LOOP) || (p->slot[s / 2] >> 4 & 3) == PL_OFF) {
+            hush(L_LOOP, 0.02f + g_tail(l));
         } else {
-            int r = p->slot[s / 2] >> 6;
+            int r = p->slot[s / 2] >> 6, sl = p->slot[s / 2] & 15;
             int32_t d = until_next(p, s);
-            if (r) { rq.per = spp * 2 >> r; rq.n = (1 << r) - 1; rq.in = rq.per; rq.sl = e->src; d = rq.per; }
-            cut_in(l, e->src, e->pl == PL_REV, d);
+            if (r) { rq.per = spp * 2 >> r; rq.n = (1 << r) - 1; rq.in = rq.per; rq.sl = sl; rq.up = fl; d = rq.per; }
+            cut_in(l, sl, (p->slot[s / 2] >> 4 & 3) == PL_REV, d, fl);
         }
     }
     e = &p->e[L_GHOST][s];
-    if (e->on && mask >> L_GHOST & 1u) { hush(L_GHOST, l->timb[L_GHOST] == GH_FREEZE ? 0.7f : 0.03f); ghost(l, e, 0.0f, e->len * spp, 0, 0, (float)e->vel / 127.0f); }
+    if (e->on && mask >> L_GHOST & 1u) { hush(L_GHOST, l->timb[L_GHOST] == GH_FREEZE ? 0.7f : 0.03f); ghost(l, e, fl, e->len * spp, 0, 0, (float)e->vel / 127.0f); }
     e = &p->e[L_LEAD][s];
     if (e->on && mask >> L_LEAD & 1u) { hush(L_LEAD, 0.12f); lead(l, e->src, tr, e->len * spp, 0, (float)e->vel / 127.0f); }
     e = &p->e[L_STAB][s];
-    if (e->on && mask >> L_STAB & 1u) { hush(L_STAB, 0.02f); start(L_STAB, l->rec, slice_at(l, e->src), 0, g_inc(l), e->len * spp, 0.9f, 0, 0, 0.002f); }
+    if (e->on && mask >> L_STAB & 1u) { hush(L_STAB, 0.02f); start(L_STAB, l->rec, slice_at(l, e->src), 0, g_inc(l) * up, e->len * spp, 0.9f, 0, 0, 0.002f); }
 }
 
 /* live notes: a ring from the main loop */
@@ -375,18 +540,27 @@ void gr_live_irq(int lay, int note, int vel)
     float g = 0.35f + (float)vel / 195.0f;
     int i;
     if (lay == L_DUST) { tape_stop = vel != 0; return; }
+    if (lay == L_LOOP) {                                  /* the keys held, in the order they were pressed */
+        for (i = 0; i < ar.n && ar.key[i] != note; i++)
+            ;
+        if (i < ar.n) { for (ar.n--; i < ar.n; i++) ar.key[i] = ar.key[i + 1]; }
+        if (vel && ar.n < 8) ar.key[ar.n++] = (uint8_t)note;
+    }
     if (!vel) {
         for (i = 0; i < NV; i++)
             if (V[i].on && V[i].live && V[i].note == note && V[i].lay == lay) { V[i].rel = 1; V[i].live = 0; }
         return;
     }
-    if (lay == L_LOOP) {                                  /* a pad: its slice, over the loop */
-        int32_t a = slice_at(l, note & 15), q = (int32_t)(REC[l->rec].len / NSLICE);
-        for (i = 0; i < NV; i++) if (V[i].on && V[i].lay == L_LOOP && V[i].live) { V[i].rel = 1; V[i].rk = decay(0.015f); }
-        start(L_LOOP, l->rec, note >> 4 & 1 ? a + 2 * q - 1 : a, note >> 4 & 1, g_inc(l) * fm_exp2f((float)((note >> 5) - 2)), 0, g, 1, note, g_att(l));
+    if (lay == L_PAD) {                                   /* a slice, over the loop */
+        int32_t a = slice_at(l, note & 15), q = src_len(l->rec) / NSLICE;
+        for (i = 0; i < NV; i++) if (V[i].on && V[i].lay == L_LOOP && V[i].live) { V[i].rel = 1; V[i].live = 0; V[i].rk = decay(0.015f); }
+        start(L_LOOP, l->rec, note >> 4 & 1 ? a + 2 * q - 1 : a, note >> 4 & 1, g_inc(l), 2 * spp, g, 1, note, g_att(l));
+    } else if (lay == L_LOOP) {                           /* the sample at the key's pitch; the running loop moves instead (gr_render) */
+        if (l->arp) { if (ar.n == 1 && !playing) { ar.t = 0; ar.k = 0; ar.in = 0; } }
+        else if (!playing) start(L_LOOP, l->rec, slice_at(l, l->start), 0, g_inc(l) * fm_exp2f((float)(note - 60) / 12.0f), 0, g, 1, note, g_att(l))->rk = decay(0.05f + g_tail(l));
     } else if (lay == L_GHOST) {
-        int st = shown_step < 0 ? 0 : shown_step / 2, m = l->timb[L_GHOST];
-        ev_t e = {1, p->at[st], m == GH_REVERSE ? PL_REV : PL_FWD, m == GH_OCTAVE ? 12 : 0, 0, 0};
+        int st = shown_step < 0 ? l->start : shown_step / 2, m = l->timb[L_GHOST];
+        ev_t e = {1, shown_step < 0 ? l->start : p->at[st], m == GH_REVERSE ? PL_REV : PL_FWD, m == GH_OCTAVE ? 12 : 0, 0, 0};
         ghost(l, &e, (float)(note - 60), 0, 1, note, g);
     } else if (lay == L_LEAD) {
         lead(l, note, 0.0f, 0, 1, g);
@@ -406,7 +580,8 @@ GR_BIG static float wid_b[1024];
 static const int32_t COMB[8] = {1187, 1361, 1523, 1657, 1213, 1327, 1559, 1621}, AP[4] = {547, 211, 523, 233};
 static struct {
     int32_t ew, el, ci[8], ai[4], ww;
-    float elp, clp[8], m[2][2], hp[2], wph, fph, tph, hiss, crk, crk_lp, pop, drop, dph;
+    float elp, clp[8], m[2][2], hp[2], wph, fph, vph, cph, tph, hiss, crk, crk_lp, pop, drop, dph, act;
+    float eq[2][2], comp, vlp[2], vc, vclp, vpop, dlp[2], dhp[2], tlp[2][2], thp[2], th, sag, sagto;
 } F;
 static int16_t q15(float x) { return (int16_t)(fm_clampf(x, -1.0f, 1.0f) * 32767.0f); }
 
@@ -436,6 +611,7 @@ static float room(int side, float x)
     return s;
 }
 
+static volatile float mtr[3], mlay[NLAY];                 /* for the screen: the bands' and the layers' levels */
 static void take_pattern(void)
 {
     if (!pend)
@@ -446,14 +622,16 @@ static void take_pattern(void)
     pend = 0;
 }
 static void set_mask(const loop_t *l) { mask = (uint8_t)(part > 0 ? 1u << (part - 1) : ~(uint32_t)l->mute & 0x1Fu); }
-static void go(const pat_t *p, int pt) { hush(-1, 0.03f); rq.n = 0; playing = 1; pos = 0; part = pt; gap = 0; timing(p); }
+static void go(const pat_t *p, int pt) { hush(-1, 0.03f); rq.n = 0; playing = 1; pos = 0; part = pt; gap = 0; ar.in = 0; ar.k = 0; ar.t = 0; timing(p); }
+static float eqg(int k) { return (float)(k * k) * 0.0004f; }                   /* a band of the mixer: 50 as it is, 100 +12 dB */
 
 void gr_render(float *out, uint32_t n)
 {
     const pat_t *p;
     const loop_t *l;
     uint32_t i, k;
-    float mk, hk, drive, dg, wd, fd, td, elev, rlev, dl, wi, wid;
+    static const float TDIV[NDIV] = {8.0f, 4.0f, 2.0f, 4.0f / 3.0f, 1.0f}, ETIM[NTIME] = {1.0f, 4.0f / 3.0f, 2.0f, 3.0f};
+    float pk[3] = {0.0f, 0.0f, 0.0f}, mk, hk, wd, fd, td, ti, elev, rlev, dl, wi, wid, eql, eqm, eqh, lk, hhk, vn, vk, dd, dg, dk, tp, tk, tg, thk, vw, cw, cf;
     if (want_panic) { gr_panic(); want_panic = 0; }
     take_pattern();
     p = &pat[cur];
@@ -468,37 +646,56 @@ void gr_render(float *out, uint32_t n)
         lq_r++;
     }
     set_mask(l);
+    trans = playing && !l->arp && ar.n && part < 0 ? fm_exp2f(((float)ar.key[ar.n - 1] - 60.0f) / 12.0f) : 1.0f;
     if (!(mask & 1u << L_LOOP)) { hush(L_LOOP, 0.05f); rq.n = 0; }
     if (!(mask & 1u << L_GHOST)) hush(L_GHOST, 0.05f);
     mk = coef(500.0f * fm_exp2f((float)l->cut * 0.053f));                  /* 500 Hz .. 19 kHz */
     hk = coef(20.0f * fm_exp2f((float)l->locut * 0.052f));                 /* 20 .. 730 Hz */
-    drive = 0.8f + (float)l->drive * 0.04f;
-    dg = 1.0f / (0.45f + 0.55f * drive);
+    lk = coef(320.0f); hhk = coef(2600.0f);
+    eql = eqg(l->low); eqm = eqg(l->mid); eqh = eqg(l->high);
     wid = (float)l->width * 0.0045f;
-    wd = (float)l->wow * 0.9f;
-    fd = (float)l->flutter * 0.05f;
+    vn = (float)l->vinyl / 100.0f;                                        /* VINYL: squeezed, dusty, off its centre */
+    vk = coef(16000.0f - 10500.0f * vn * vn);
+    dd = (float)l->dist / 100.0f;                                         /* DISTORT: from warm to torn */
+    dg = 1.0f + dd * dd * 26.0f + dd * 3.0f;
+    dk = coef(17000.0f - 10500.0f * dd);
+    tp = (float)l->tape / 100.0f;                                         /* CASSETTE: pressed, dull, hissing, unsteady */
+    tk = coef(17000.0f * fm_exp2f(-2.2f * tp * tp));
+    tg = 1.0f + 2.2f * tp;
+    thk = coef(20.0f + 90.0f * tp);
     td = (float)l->trem * 0.0045f;
+    ti = 1.0f / ((float)spp * TDIV[l->trate % NDIV]);
     elev = (float)l->echo / 100.0f;
     rlev = (float)l->room / 100.0f;
-    F.el = spp * 3;                                                       /* a dotted eighth */
-    if (F.el < 64) F.el = 64;
-    if (F.el > ECHO_N - 1) F.el = ECHO_N - 1;
+    F.el = lim((int32_t)((float)spp * ETIM[l->etime % NTIME]), 64, ECHO_N - 1);
     wi = len ? (float)(1 + len / 70000) / (float)len : 0.6f / GR_SR;      /* whole turns in a loop: its ends meet */
+    wd = (float)l->wow * 1.45f;
+    fd = (float)l->flutter * 0.065f;
+    vw = vn * vn * 60.0f;                                                 /* the turn of the plate */
+    cw = tp * tp * 62.0f;
+    cf = tp * tp * 2.6f;
     dl = (float)l->level[L_DUST] / 100.0f;
     for (i = 0; i < n; i++) {
-        float in[2], d = 0.0f, e, mono = 0.0f, y, a, fr;
+        float in[2], d = 0.0f, e, mono = 1e-12f, y, a, fr, w, x;      /* never quite nothing: filters that fade below what a float holds are slow */
         int32_t ri;
         if (playing) {
             if (gap > 0) {
-                if (--gap == 0) { pos = 0; nstep = 0; nat = 0; }
+                if (--gap == 0) { pos = 0; nstep = 0; nat = 0; ar.in = 0; ar.k = 0; }
             } else {
                 while (nstep < p->steps && pos >= nat) {
                     fire(p, nstep++);
                     nat = nstep < p->steps ? step_at(p, nstep) : len;
                 }
-                if (rq.n && --rq.in <= 0) { rq.n--; rq.in = rq.per; cut_in(l, rq.sl, 0, rq.per); }
+                if (rq.n && --rq.in <= 0) { rq.n--; rq.in = rq.per; cut_in(l, rq.sl, 0, rq.per, rq.up); }
+                if (l->arp && --ar.in <= 0) {
+                    int32_t per = ar_per(l);
+                    ar.k = (pos + per / 2) / per;         /* the nearest beat of its grid */
+                    if (mask >> L_LOOP & 1u) arp_note(p, ar.k, pos);
+                    ar.in = (ar.k + 1) * per - pos;
+                    if (len - pos - ar.in < per / 2) ar.in = len;             /* the last one: the loop's start is next */
+                }
                 if (++pos >= len) {
-                    pos = 0; nstep = 0; nat = 0;
+                    pos = 0; nstep = 0; nat = 0; ar.in = 0;
                     if (part >= 0) {                      /* the export: the next part after a bar's silence */
                         if (++part > NLAY) { part = -1; playing = 0; shown_step = -1; }
                         gap = spp * 16;
@@ -507,67 +704,129 @@ void gr_render(float *out, uint32_t n)
                     }
                 }
             }
-        }
+        } else if (l->arp && ar.n) {                      /* stopped: the keys alone drive it */
+            if (--ar.in <= 0) { arp_note(p, ar.k++, ar.t); ar.in = ar_per(l); ar.t = (ar.t + ar.in) % (spp * p->steps); ar.up = 1; }
+        } else if (ar.up) { ar.up = 0; hush(L_LOOP, 0.05f + g_tail(l)); }
         for (k = 0; k < NLAY; k++)                        /* levels glide: a turned knob does not click */
             lev[k] += ((float)l->level[k] / 100.0f - lev[k]) * 0.002f;
         if (tape_stop) { speed -= 1.0f / (0.7f * GR_SR); if (speed < 0.0f) speed = 0.0f; }
         else if (speed < 1.0f) { speed += 1.0f / (0.12f * GR_SR); if (speed > 1.0f) speed = 1.0f; }
+        a = playing && gap <= 0 ? 1.0f : 0.0f;
         for (k = 0; k < NV; k++)
-            if (V[k].on) mono += voice(&V[k], speed) * lev[V[k].lay];
+            if (V[k].on) { mono += voice(&V[k], V[k].live ? speed : speed * trans) * lev[V[k].lay]; a = 1.0f; }
+        F.act += (a - F.act) * 0.0006f;                   /* the noises come and go with the music */
+        if (F.act < 0.0001f) F.act = 0.0f;
         if (tape_stop || speed < 1.0f) mono *= speed < 0.2f ? speed * 5.0f : 1.0f;
-        F.tph = wrap(F.tph + 1.0f / (float)(spp * 4));    /* tremolo: four to a bar */
+        F.tph = wrap(F.tph + ti);
         mono *= 1.0f - td * (1.0f + sn(F.tph));
+        a = fm_fabsf(mono);                               /* the vinyl's squeeze: quiet things come up */
+        F.comp += (a > F.comp ? 0.004f : 0.00012f) * (a - F.comp);
+        mono *= (1.0f + 1.5f * vn) / (1.0f + vn * F.comp * 7.0f);
         wid_b[F.ww] = mono;                               /* the sides: the same a little later, with opposite signs */
         a = wid_b[(F.ww - 487) & (WOW_N - 1)] - 0.6f * wid_b[(F.ww - 911) & (WOW_N - 1)];
         in[0] = mono + wid * a;
         in[1] = mono - wid * a;
+        w = nz();
+        if (vn > 0.0f && F.act > 0.0f) {                  /* and its dust */
+            if ((noise >> 12 & 0x3FFFu) < 1u + (uint32_t)(vn * 5.0f)) F.vc = 0.15f + 0.6f * w * w;
+            if ((noise >> 9 & 0x7FFFFu) < 1u + (uint32_t)(vn * 4.0f)) F.vpop = 0.9f;
+            F.vc = F.vc * 0.88f + 1e-15f; F.vpop = F.vpop * 0.97f + 1e-15f;
+            F.vclp += 0.45f * (F.vc * w + F.vpop * 0.5f * w + 0.03f * w - F.vclp);
+            x = F.vclp * (0.10f * vn + 0.42f * vn * vn) * F.act;
+        } else { x = 0.0f; }
         for (k = 0; k < 2; k++) {
-            F.hp[k] += hk * (in[k] - F.hp[k]);
-            in[k] -= F.hp[k];
-            F.m[k][0] += mk * (in[k] - F.m[k][0]);
+            float lo, hi;
+            y = in[k];
+            F.hp[k] += hk * (y - F.hp[k]);
+            y -= F.hp[k];
+            F.eq[k][0] += lk * (y - F.eq[k][0]); lo = F.eq[k][0];      /* the mixer: three bands that add up to the whole */
+            F.eq[k][1] += hhk * (y - F.eq[k][1]); hi = y - F.eq[k][1];
+            if (!k && !(i & 7u)) { float mi = (F.eq[k][1] - lo) * eqm; if (lo * eql > pk[0]) pk[0] = lo * eql; if (mi > pk[1]) pk[1] = mi; if (hi * eqh > pk[2]) pk[2] = hi * eqh; }
+            y = lo * eql + (F.eq[k][1] - lo) * eqm + hi * eqh;
+            F.m[k][0] += mk * (y - F.m[k][0]);
             F.m[k][1] += mk * (F.m[k][0] - F.m[k][1]);
-            in[k] = F.m[k][1];
+            y = F.m[k][1];
+            F.vlp[k] += vk * (y - F.vlp[k]);
+            y += (F.vlp[k] - y) * vn;
+            y += x;
+            if (dd > 0.0f) {                              /* lopsided, so even harmonics too; what it adds is taken off again */
+                float g = y * dg + 0.25f * dd;
+                g = g / (1.0f + fm_fabsf(g));
+                F.dhp[k] += 0.002f * (g - F.dhp[k]);
+                g -= F.dhp[k];
+                F.dlp[k] += dk * (g - F.dlp[k]);
+                a = dd * 4.0f; if (a > 1.0f) a = 1.0f;
+                y += (F.dlp[k] * (0.60f - 0.20f * dd) - y) * a;
+            }
+            in[k] = y;
         }
         mono = 0.5f * (in[0] + in[1]);
         e = (float)echo_b[(F.ew - F.el) & (ECHO_N - 1)] / 32768.0f;
-        F.elp += 0.3f * (e - F.elp);                      /* each repeat darker */
+        F.elp += 0.3f * (e - F.elp) + 1e-15f;                      /* each repeat darker */
         echo_b[F.ew] = q15((mono + F.elp * 0.5f) * 0.7f);
         F.ew = (F.ew + 1) & (ECHO_N - 1);
         for (k = 0; k < 2; k++) {
             y = in[k] + F.elp * elev * 1.3f;
-            y += room((int)k, (y * 0.5f + mono * 0.5f) * rlev) * 0.7f;
-            in[k] = soft(y * drive * 0.9f) * dg * 1.0f;
+            y += room((int)k, (y * 0.5f + mono * 0.5f) * rlev) * 0.85f;
+            in[k] = y;
         }
-        /* dust: vinyl (hiss, crackle, a pop now and then), tape (hiss that breathes) or rain */
+        /* the dust layer: vinyl (hiss, crackle, a pop now and then), tape (hiss that breathes) or rain */
         if (playing && gap <= 0 && dl > 0.0f && mask >> L_DUST & 1u) {
-            float w = nz();
             int du = l->timb[L_DUST];
             F.hiss += (du == DU_TAPE ? 0.5f : 0.25f) * (w - F.hiss);
             if (du == DU_RAIN) {
                 if ((noise >> 11 & 0x1FFu) == 0u) { F.drop = 0.12f + 0.3f * fm_fabsf(w) * fm_fabsf(w); F.dph = 0.02f + 0.05f * fm_fabsf(nz()); }
-                F.drop *= 0.988f; F.pop = wrap(F.pop + F.dph);
+                F.drop = F.drop * 0.988f + 1e-15f; F.pop = wrap(F.pop + F.dph);
                 d = (F.hiss * 0.05f + F.drop * sn(F.pop) * 0.35f) * dl;
             } else if (du == DU_TAPE) {
                 d = F.hiss * 0.06f * (1.0f + 0.5f * sn(F.wph)) * dl;
             } else {
                 if ((noise >> 12 & 0x3FFFu) == 0u) F.crk = 0.25f + 0.5f * fm_fabsf(w);
                 if ((noise >> 10 & 0x3FFFFu) == 7u) F.pop = 0.8f;
-                F.crk *= 0.90f; F.pop *= 0.975f;
+                F.crk = F.crk * 0.90f + 1e-15f; F.pop = F.pop * 0.975f + 1e-15f;
                 F.crk_lp += 0.4f * (F.crk * w + F.pop * 0.5f * w - F.crk_lp);
                 d = (F.hiss * 0.04f + F.crk_lp * 1.1f) * dl;
             }
         }
-        wow_b[F.ww][0] = in[0] + d;                       /* tape: wow and flutter */
-        wow_b[F.ww][1] = in[1] + d;
-        F.wph = wrap(F.wph + wi);
+        if (tp > 0.0f) {                                  /* the cassette: the whole of it recorded, hiss, a tape that sticks */
+            F.th += 0.55f * (nz() - F.th);
+            if ((noise >> 8 & 0x7FFFu) == 9u) F.sagto = fm_fabsf(w) * tp * 0.55f;
+            F.sagto = F.sagto * 0.99992f + 1e-15f;
+            F.sag += 0.0009f * (F.sagto - F.sag);
+        }
+        for (k = 0; k < 2; k++) {
+            y = in[k] + d;
+            if (tp > 0.0f) {
+                x = soft(y * tg * 0.95f) * (1.0f - 0.36f * tp);
+                F.thp[k] += thk * (x - F.thp[k]); x -= F.thp[k];
+                x += F.th * (0.004f + 0.022f * tp) * tp * F.act;
+                F.tlp[k][0] += tk * (1.0f - F.sag) * (x - F.tlp[k][0]);
+                F.tlp[k][1] += tk * (F.tlp[k][0] - F.tlp[k][1]);
+                a = tp * 5.0f; if (a > 1.0f) a = 1.0f;
+                y += (F.tlp[k][1] * (1.0f - F.sag) - y) * a;
+            }
+            wow_b[F.ww][k] = soft(y * 1.08f);
+        }
+        F.wph = wrap(F.wph + wi);                         /* one unsteady motor for all the wows */
         F.fph = wrap(F.fph + wi * 17.0f);
-        a = 4.0f + wd * (1.0f + sn(F.wph)) * 1.6f + fd * (1.0f + sn(F.fph)) * 1.3f;
+        F.vph = wrap(F.vph + wi * 2.0f);
+        F.cph = wrap(F.cph + wi * 29.0f);
+        a = 4.0f + wd * (1.0f + sn(F.wph)) * 1.6f + fd * (1.0f + sn(F.fph)) * 1.3f + vw * (1.0f + sn(F.vph)) + cw * (1.0f + sn(wrap(F.wph + 0.3f)))
+            + cf * (1.0f + sn(F.cph));
+        if (a > (float)(WOW_N - 4)) a = (float)(WOW_N - 4);
         ri = (int32_t)a;
         fr = a - (float)ri;
         for (k = 0; k < 2; k++)
             out[2 * i + k] = fm_clampf(wow_b[(F.ww - ri) & (WOW_N - 1)][k] * (1.0f - fr)
                                        + wow_b[(F.ww - ri - 1) & (WOW_N - 1)][k] * fr, -0.98f, 0.98f);
         F.ww = (F.ww + 1) & (WOW_N - 1);
+    }
+    for (k = 0; k < 3; k++) mtr[k] = pk[k] > mtr[k] ? pk[k] : mtr[k] * 0.94f;
+    for (k = 0; k < NLAY; k++) {
+        float a = 0.0f;
+        for (i = 0; i < NV; i++) if (V[i].on && V[i].lay == k && V[i].env * V[i].vel > a) a = V[i].env * V[i].vel;
+        a *= lev[k];
+        mlay[k] = a > mlay[k] ? a : mlay[k] * 0.93f;
     }
 }
 
@@ -576,13 +835,14 @@ void gr_panic(void)
 {
     int i;
     for (i = 0; i < NV; i++) V[i].on = 0;
-    playing = 0; part = -1; shown_step = -1; rq.n = 0; tape_stop = 0; speed = 1.0f;
+    playing = 0; part = -1; shown_step = -1; rq.n = 0; tape_stop = 0; speed = 1.0f; ar.n = 0; ar.up = 0;
 }
 void gr_init(void)
 {
     int i;
     loop_t l;
     for (i = 0; i <= 1024; i++) g_sin[i] = fm_sinf((float)i * FM_TWO_PI / 1024.0f);
+    crate_init();
     gr_defaults(&l);
     gr_new(&l, 90210u, 1);
     build(&pat[0], &l);
@@ -604,3 +864,18 @@ int gr_playing(void) { return playing; }
 int gr_export_part(void) { return part; }
 int gr_step(void) { return shown_step; }
 int gr_note_at(int lay, int s) { return lay < NTRK ? pat[cur].e[lay][s].on : 0; }
+void gr_load(uint32_t pct)               /* how busy the FM-1 is: near its limit, fewer sounds at once */
+{
+    static uint8_t calm;
+    int i;
+    if (pct > 84u) { calm = 0; if (nv > 5) { nv--; for (i = nv; i < NV; i++) if (V[i].on && !V[i].rel) { V[i].rk = decay(0.02f); V[i].rel = 1; } } }
+    else if (pct < 65u && nv < NV && ++calm > 40) { calm = 0; nv++; }
+}
+float gr_meter(int k) { return k < 3 ? mtr[k] : mlay[k - 3]; }
+int gr_arp_peek(const loop_t *l, int k, int *how)          /* the arpeggio's note k, in semitones, for the screen */
+{
+    int sl;
+    return arp_pick(l, pat[cur].at, k, 0, &sl, how);
+}
+int gr_arp_at(void) { return playing || ar.up ? (int)ar.k : -1; }
+int gr_moved(void) { return ar.n ? ar.key[ar.n - 1] - 60 : 0; }

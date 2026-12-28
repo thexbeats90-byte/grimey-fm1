@@ -4,12 +4,54 @@ wait 1500
 tap PLAY
 wait 2600
 shot buffalo.png
+tap FX
+turn K1 20
+turn K2 20
+turn K3 20
+turn K4 20
+wait 1500
+shot fx.png
+tap ENV
+wait 1500
+shot mixer.png
+tap GLO
+wait 1500
+shot global.png
 tap ARP
-wait 1400
-shot chop.png
+turn K1 -5
+turn K1 4
+wait 1500
+shot arp.png
 tap SEQ
-wait 1400
+wait 1500
 shot seq.png
+tap SEQ
+wait 1500
+shot chop.png
+tap EDIT
+wait 1500
+shot edit.png
+press SAVE
+tapkey w0
+release SAVE
+tap HOME
+press SAVE
+tapkey w1
+release SAVE
+tap HOME
+press SAVE
+tapkey w3
+release SAVE
+tap HOME
+press SAVE
+tapkey w6
+release SAVE
+tap SAVE
+wait 1500
+shot save.png
+tap SAVE
+tap FX
+tap FX
 tap FX
 turn ALGO 1
 wait 4200
@@ -20,8 +62,3 @@ shot brutal.png
 turn ALGO 1
 wait 4200
 shot queens.png
-turn ALGO 1
-wait 3000
-tap REC
-wait 2500
-shot sp.png

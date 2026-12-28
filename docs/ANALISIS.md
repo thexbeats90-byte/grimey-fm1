@@ -1,0 +1,40 @@
+# Análisis: de qué está hecho un sample grimey, y qué hace GRIMEY con ello
+
+Se separa lo que dicen las fuentes de lo que es decisión nuestra. No se ha copiado ninguna grabación ni melodía: todas las piezas
+del FM-1 son propias. El análisis sale de entrevistas, artículos y créditos de samples, no de medir
+ni escuchar las grabaciones comerciales. **Aviso:** desde aquí esas páginas no se podían abrir; lo que se cita viene de los resúmenes del buscador, no de
+los artículos completos.
+
+## Lo que cuentan las fuentes
+
+| Quién | Qué hace | Fuente | En el FM-1 |
+| --- | --- | --- | --- |
+| **Daringer** | Loops de piano de jazz de los vinilos de su padre, girados y **frenados**; prog-rock italiano que da frío | [Okayplayer](https://www.okayplayer.com/behind-the-beat-how-dr-birds-cemented-the-impact-of-griselda-daringer-on-hip-hop/694483) | Los discos suenan de 1 a 6 semitonos por debajo de su tono; DON, CELESTE, ACID y GIALLO |
+| **Daringer** | Se salta las flautas del disco y se queda con la parte **malvada** | Una entrevista en podcast; el buscador la resume sin decir cuál. Sobre su método: [Ambrosia for Heads](https://ambrosiaforheads.com/2022/09/producer-daringer-on-creating-griselda-sound/), [HexLoops](https://hexloops.com/producers/daringer) | Ninguna pieza en modo mayor; acordes menores, disminuidos y con la segunda menor |
+| **Beat Butcha** (*WWCD*) | Sin samples ajenos: toca un acorde, le pone emulación de cinta, añade guitarra y **se samplea a sí mismo** | [Ambrosia for Heads](https://ambrosiaforheads.com/2019/12/griselda-daringer-beat-butcha-no-samples-wwcd/), [DJBooth](https://djbooth.net/features/2020-09-24-beat-butcha-audiomack-interview/) | Es exactamente el método del catálogo: instrumentos reales, sala, cinta y corte |
+| **Havoc** (*Shook Ones Pt. II*) | Unos 3 segundos de piano de Herbie Hancock, frenados y tocados a **dos alturas** | [Tracklib](https://www.tracklib.com/blog/sample-breakdowns-nas-jayz-mobbdeep-nujabes) | EDIT > FLIP: un compás sí y otro no a otra altura; el disco SHADOWS |
+| **The Alchemist** | Referente del loop **sin batería**; cortar es deshacer cada trocito y volver a montarlo. *The Realest* es un loop de dos compases tal cual | [Complex](https://amp.www.complex.com/music/the-alchemist-interview-best-hip-hop-producer-alive-2021/), [Billboard](https://www.billboard.com/music/rb-hip-hop/conway-the-machine-alchemist-lulu-interview-9346312/), [MusicRadar](https://www.musicradar.com/news/the-alchemist-beatmaking-tips) | Todos los discos duran dos compases; estilo LOOP (casi entero) frente a BRUTAL (muy cortado) |
+
+Los créditos de samples de Griselda (WhoSampled, que editan sus usuarios) apuntan al mismo sitio: canción italiana de los 70 y
+80 ([*GODS Don't Bleed*](https://www.whosampled.com/Westside-Gunn/GODS-Don't-Bleed/), Ornella Vanoni;
+[*Allah Sent Me*](https://www.whosampled.com/Westside-Gunn/Allah-Sent-Me/), Mina), música de librería
+([*Pissy Work*](https://www.whosampled.com/Westside-Gunn/Pissy-Work/), Nick Ingman) y prog
+([*Jasmine's*](https://www.whosampled.com/Benny-the-Butcher/Jasmine's/), Bruford).
+
+## Lo que decidimos a partir de ahí
+
+- **Armonía.** Un acorde menor y su vecino a un semitono o un tritono; bajadas cromáticas en la voz grave; semidisminuidos. Un
+  script comprobó que en los 24 discos pesa más la tercera menor que la mayor (salvo TREMOR y SHADOWS, que son disminuidos o cambian de tono a la mitad).
+- **Tempo.** De 80 a 96 BPM escritos; frenados quedan entre 57 y 90.
+- **Timbre.** Piano vertical, Rhodes, Wurlitzer, Pianet, guitarra eléctrica con trémolo, fuzz, clavecín, celesta, órgano, cuerdas
+  en trémolo, metal con sordina, cítara vietnamita, armónica, campanas. Dos o tres instrumentos por disco.
+- **Espacio para ti.** Sin batería y con los graves recortados: el bajo y el ritmo los pones en la SP.
+- **La suciedad es un mando, no un defecto.** El audio va a 22 kHz con un códec propio que deja su ruido más o menos a la altura de lo que
+  el oído tapa (0 dB de media según nuestro modelo, +3 en lo peor). Lo sucio lo añades tú con VINYL, DISTORT y CASSETTE.
+
+## Los cuatro efectos y la SP-404 MKII
+
+Roland describe en su [Cassette Sim](https://static.roland.com/manuals/sp-404mk2_reference_v4/en-US/7985575578563211.html) seis
+parámetros: TONE, HISS, AGE, DRIVE, WOW/FLUTTER y CATCH (cuánto se ha estirado la cinta). Aquí un solo mando los mueve juntos: agudos
+que se van, soplido, saturación, oscilación de tono y pequeños enganches de la cinta. VINYL hace lo mismo con la compresión, el ruido
+y el alabeo de un plato. Son efectos escritos desde cero que imitan la idea; **no son los de Roland ni suenan idénticos**.

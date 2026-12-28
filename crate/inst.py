@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
-"""The recorded instruments (VSCO 2 CE and VCSL, both CC0), each note's pitch measured, not taken from its file name."""
+"""The recorded instruments (their sources and licences: SOUNDS.md), each note's pitch measured, not taken from its file name."""
 import re, sys, glob, os, numpy as np
-from scipy.io import wavfile
+import soundfile
 from scipy.signal import resample_poly
 SR = 44100
 A, B = "VSCO-2-CE-dl/", "VCSL-dl/"
@@ -15,12 +15,17 @@ FOLD = {
     "psaltery": Z + "Psaltery, Bowed and Plucked/LongBow", "vibes": B + "Idiophones/Struck Idiophones/Vibraphone/Soft Mallets",
     "bowed": B + "Idiophones/Struck Idiophones/Vibraphone/Bowed", "glock": B + "Idiophones/Struck Idiophones/Glockenspiel",
     "harp": B + "Chordophones/Composite Chordophones/Concert Harp", "organ": B + "Aerophones/Edge-blown Aerophones/Pipe Organ/Quiet",
-    "sax": B + "Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato", "fmpiano": B + "Electrophones/TX81Z/FM Piano"}
+    "sax": B + "Aerophones/Reed Aerophones/Tenor Saxophone/Vibrato", 
+    "harmonica": B + "Aerophones/Free Aerophones/Harmonica-Hohner-Super64/Sustains/Vib", "tubular": B + "Idiophones/Struck Idiophones/Tubular Bells 1",
+    "chimes": B + "Idiophones/Struck Idiophones/Hand Chimes", "zither": B + "Chordophones/Zithers/Dan Tranh/Vibrato", "zithertrem": B + "Chordophones/Zithers/Dan Tranh/Tremolo",
+    "ocarina": B + "Aerophones/Edge-blown Aerophones/Ocarina, Typical/Sustains/SusVib", "recorder": B + "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder/SusVib",
+    "marimba": B + "Idiophones/Struck Idiophones/Marimba", "folkharp": B + "Chordophones/Composite Chordophones/Folk Harp", "renorgan": B + "Aerophones/Edge-blown Aerophones/Renaissance Organ/8'",
+    "trombone": A + "Brass/Tenor Trombone/sus", "bassoon": A + "Woodwinds/Bassoon/vib", "vpizz": A + "Strings/Violin Section/Pizz", "mutehorn": A + "Brass/F Horn/mute", "vtrem": A + "Strings/Viola Section/trem",
+    "guitar": "g-karoryfer.shinyguitar/Samples/electric", "twang": "g-karoryfer.black-and-green-guitars/Samples/black/ord", "jazzgtr": "g-karoryfer.black-and-green-guitars/Samples/green/ord",
+    "nylon": "g-karoryfer.emilyguitar/notes", "rhodes": "g-jlearman.jRhodes3d/jRhodes3d-mono", "wurli": "g-GregSullivan.E-Pianos/Wurlitzer EP200/Samples", "pianet": "g-GregSullivan.E-Pianos/Pianet T/Samples"}
 NN = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 def load(p):
-    sr, x = wavfile.read(p)
-    if x.dtype.kind == "i": x = x / float(np.iinfo(x.dtype).max)
-    x = np.asarray(x, float)
+    x, sr = soundfile.read(p, always_2d=False)
     if x.ndim > 1: x = x.mean(1)
     if sr != SR: x = resample_poly(x, SR // np.gcd(SR, sr), sr // np.gcd(SR, sr))
     pk = np.abs(x).max()
@@ -30,7 +35,7 @@ def load(p):
     return x
 def pitch(x, pc):
     """the MIDI pitch near pitch class pc that explains the sound best: harmonic comb on a long spectrum"""
-    n = min(len(x) - 2000, 3 * SR)
+    n = min(len(x) - 2000, 2 * SR)
     s = x[2000:2000 + n] if n > 8000 else x
     N = 1 << 18
     X = np.abs(np.fft.rfft(s * np.hanning(len(s)), N))
@@ -53,16 +58,17 @@ def pitch(x, pc):
     a, c = max(cs)
     return m + c / 100
 def names(folder):
-    for p in sorted(glob.glob(folder + "/*.wav")):
-        g = re.findall(r"_([A-G])(#?)(-?\d)(?=[_.])", p)
-        if g: yield p, NN[g[-1][0]] + (g[-1][1] == "#"), int(g[-1][2])
+    for p in sorted(glob.glob(glob.escape(folder) + "/*.wav") + glob.glob(glob.escape(folder) + "/*.flac")):
+        g = re.findall(r"(?<![A-Za-z])([A-Ga-g])([#b]?)(-?\d)(?=[_.a-z])", os.path.basename(p))
+        if g and "release" not in p: yield p, (NN[g[-1][0].upper()] + (g[-1][1] == "#") - (g[-1][1] == "b")) % 12, int(g[-1][2])
+def one(a):
+    p, pc, o = a; x = load(p); return [pitch(x, pc), pc + 12 * o, x[: 9 * SR].astype(np.float32), os.path.basename(p)]
 def bank(root):
+    from multiprocessing import Pool
     out = {}
+    with Pool(4) as pool: ALL = pool.map(one, [a for d in FOLD.values() for a in names(root + "/" + d)], chunksize=8)
     for k, d in FOLD.items():
-        L = []
-        for p, pc, o in names(root + "/" + d):
-            x = load(p)
-            L.append([pitch(x, pc), pc + 12 * o, x, os.path.basename(p)])
+        L = [ALL.pop(0) for _ in names(root + "/" + d)]
         off = [round((l[0] - l[1]) / 12) for l in L]              # one octave offset for the whole folder
         o = max(set(off), key=off.count)
         for l, q in zip(L, off): l[0] += 12 * (o - q)
