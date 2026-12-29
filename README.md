@@ -1,12 +1,12 @@
 # grimey-fm1
 
 Firmware para el M-VAVE FM-1 que genera samples melódicos oscuros para una SP-404 MKII por línea. Sin batería ni bajo.
-Es un sampler: 33 "discos" propios, de pocas notas,, tocados con instrumentos reales grabados, que frena, corta, invierte y arpegia.
+Es un sampler: 32 "discos", cortados de grabaciones reales en dominio público (voces, cuartetos, orquestas, arpa), que frena, corta, invierte y arpegia.
 Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md). Por qué suena así: [docs/ANALISIS.md](docs/ANALISIS.md).
 
 **Probar en el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/>
 
-**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta7.fwsc` es
+**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta8.fwsc` es
 una beta que **todavía no se ha instalado en ningún FM-1 real**: puede fallar, y es bajo tu responsabilidad.
 Ocupa casi toda la memoria: al instalarla **se borra lo que otros firmwares tengan guardado**. Haz antes una copia.
 
@@ -27,8 +27,8 @@ Publicarlo en The Firmware Hub: [docs/HUB.md](docs/HUB.md).
 ## Archivos
 
 - `engine.c`, `engine.h`: cortes, voces, efectos y secuenciador; sin llamadas a la placa.
-- `crate.h`: el audio de los discos, comprimido. Lo hacen `crate/inst.py` (instrumentos), `crate/scores.py` (partituras),
-  `crate/press.py` (sala, cinta, mezcla) y `crate/codec.py` (códec MDCT propio), con numpy, scipy y soundfile.
+- `crate.h`: el audio de los discos, comprimido. Lo hacen `crate/dig.py` (busca compases), `crate/picks.py` (los elegidos), `crate/inst.py` y `crate/choir.py` (instrumentos),
+  `crate/press.py` (empalme, cinta, mezcla) y `crate/codec.py` (códec MDCT propio), con numpy, scipy y soundfile.
 - `views.c`: el dibujo de cada página.
 - `scene.c`: el dibujo (árbol, cuervos, luna, ciudad), los textos y la pantalla de inicio.
 - `app.c`, `app.h`, `fm1.toml`, `words.tsv`: panel y ajustes de fm1-base.
@@ -36,7 +36,7 @@ Publicarlo en The Firmware Hub: [docs/HUB.md](docs/HUB.md).
 
 ## Licencia
 
-MPL-2.0. Los instrumentos son grabaciones CC0 y CC BY; autores y licencias en [crate/SOUNDS.md](crate/SOUNDS.md). La música es propia. La letra Terminus, OFL 1.1 (`LICENSES/`). La idea de una planta que crece con la música viene de
+MPL-2.0. Los discos son grabaciones en dominio público; los instrumentos, CC0, CC BY y MIT. Autores y licencias en [crate/SOUNDS.md](crate/SOUNDS.md). La letra Terminus, OFL 1.1 (`LICENSES/`). La idea de una planta que crece con la música viene de
 [CoralFlower](https://github.com/FicusFicusov/CoralFlower); el dibujo y el código son propios.
 
 `docs/emu` es el emulador web de fm1-base (MPL-2.0); su lector de pantalla lleva eSpeak NG (ver `docs/emu/reader`).

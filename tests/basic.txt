@@ -88,8 +88,27 @@ wait 100
 turn K1 5
 wait 50
 expect arp 4
-turn K1 -5
+# from another page ARP switches it off, and on again as it was
+tap FX
 wait 50
+tap ARP
+wait 50
+expect arp 0
+expect page 1
+tap ARP
+wait 50
+expect arp 4
+expect page 8
+# and from the tree
+tap FX
+tap FX
+tap FX
+wait 50
+expect page 0
+tap ARP
+wait 50
+expect arp 0
+expect page 0
 # SEQ: the white keys are slices
 tap SEQ
 wait 50
@@ -127,7 +146,7 @@ wait 50
 expect layer 1
 tap SEL
 wait 700
-expect mute 14
+expect mute 12
 shot mute.png
 wait 1000
 tap SEL

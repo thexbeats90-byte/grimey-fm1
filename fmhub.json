@@ -1,10 +1,10 @@
 {
-  "what": "A generative sampler for dark, grimy rap loops: 33 original records played on real instruments, slowed, chopped, flipped and arpeggiated. Every key moves the sample's pitch. Vinyl, reverb, distortion and cassette on four knobs, 32 places to save. No drums, no bass: made to be sampled.",
+  "what": "A generative sampler for dark, grimy rap loops: 32 bars of real public-domain recordings (voices, quartets, orchestras, harp), slowed, chopped, flipped and arpeggiated. Every key moves the sample's pitch. Vinyl, reverb, distortion and cassette on four knobs, 32 places to save. No drums, no bass: made to be sampled.",
   "author": "thexbeats90-byte",
   "kinds": ["synth"],
   "play": "https://thexbeats90-byte.github.io/grimey-fm1/emu/",
   "cheat": "https://github.com/thexbeats90-byte/grimey-fm1/blob/main/docs/MANUAL.md",
   "image": "docs/img/hub-card.png",
   "color": "#E05C30",
-  "sounds": "CC0: VSCO 2 CE, VCSL, Karoryfer guitars. CC BY: jRhodes3d (jlearman), Wurlitzer EP200 and Pianet T (Greg Sullivan). Credited in crate/SOUNDS.md"
+  "sounds": "Public domain: US Navy Band, US Marine Chamber Orchestra, US Army Strings, Musopen. CC0: VSCO 2 CE, VCSL, Karoryfer. CC BY: jRhodes3d (jlearman). MIT: FluidR3 / MuseScore_General. Credited in crate/SOUNDS.md"
 }

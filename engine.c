@@ -32,10 +32,10 @@ static int pct(uint32_t *s, uint32_t p) { return rn(s, 100) < p; }
 #define NDIG 10
 typedef struct { uint8_t rec[NDIG], plo, phi, cut, vinyl, room, dist, tape, echo, width, chop, repeat, reverse, holes, swing, flip, lead, stab; } style_t;
 static const style_t STY[NSTYLE] = {                      /* the records it digs for, how far it slows them, its sound */
-    {{R_SHADOWS, R_GALLOWS, R_NOIR, R_DON, R_HUSTLER, R_LAST_CALL, R_VELVET, R_BROWNSTONE, R_COLD_WAR, R_SICARIO}, 7, 10, 86, 24, 30, 14, 26, 10, 35, 30, 6, 6, 8, 57, 45, 20, 25},
-    {{R_CELESTE, R_DON, R_WARD_9, R_SMOKE, R_GIALLO, R_OPIUM, R_PIANETA, R_VESPERS, R_WIDOW, R_FURS}, 7, 10, 90, 30, 34, 10, 30, 14, 45, 12, 0, 8, 4, 58, 20, 15, 15},
-    {{R_FOG, R_MIRAGE, R_ROMA, R_SOLITAIRE, R_DUST_BOWL, R_TENEMENT, R_NARCO, R_LAST_CALL, R_MORGUE, R_CELESTE}, 8, 11, 94, 26, 30, 6, 22, 18, 50, 0, 0, 0, 0, 55, 10, 15, 10},
-    {{R_TREMOR, R_DUEL, R_CONSIGLIERE, R_GALLOWS, R_ACID, R_STILETTO, R_GIALLO, R_CORNICHE, R_SICARIO, R_SHADOWS}, 6, 10, 92, 20, 26, 28, 36, 12, 40, 50, 18, 18, 20, 56, 30, 15, 35}};
+    {{R_OPERA, R_HITMAN, R_STASH, R_KINGPIN, R_CZARDAS, R_LAST_ARIA, R_PELHAM, R_SIX_SHOTS, R_GREASE, R_CONSIGLIERE}, 8, 11, 86, 24, 30, 14, 26, 10, 35, 30, 6, 6, 8, 57, 45, 20, 25},
+    {{R_OLD_SINGER, R_LOUNGE, R_PENTHOUSE, R_MARBLE, R_TESTIMONY, R_SMOKE_RING, R_SUNDAY, R_LONG_WAY, R_SCALES, R_COURTROOM}, 8, 11, 90, 30, 34, 10, 30, 14, 45, 12, 0, 8, 4, 58, 20, 15, 15},
+    {{R_CURTAIN, R_CHURCH, R_FUNERAL, R_WIDOW, R_PRAYER, R_LACKAWANNA, R_MONTANA, R_EAST_SIDE, R_LAST_ARIA, R_LONG_WAY}, 9, 12, 94, 26, 30, 6, 22, 18, 50, 0, 0, 0, 0, 55, 10, 15, 10},
+    {{R_BLACK_GLOVES, R_PIZZERIA, R_CONSIGLIERE, R_INDICTMENT, R_WIRETAP, R_HITMAN, R_CZARDAS, R_OPERA, R_SIX_SHOTS, R_SMOKE_RING}, 7, 11, 92, 20, 26, 28, 36, 12, 40, 50, 18, 18, 20, 56, 30, 15, 35}};
 
 int gr_ntimb(int lay) { return lay == L_LOOP ? NREC : lay == L_GHOST ? NGHOST : lay == L_LEAD ? NINST : lay == L_STAB ? 4 : NDUST; }
 static float ratio(const loop_t *l) { return fm_exp2f(((float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f) / 12.0f); }
@@ -50,7 +50,7 @@ void gr_defaults(loop_t *l)
     for (i = 0; i < NLAY; i++) l->level[i] = LV[i];
     for (i = 0; i < NSLOTS; i++) l->ed[i] = 0xFF;
     l->style = ST_BUFFALO; l->bars = 4; l->bpm = 70; l->swing = 56; l->pitch = 9; l->length = 100; l->tune = 50; l->locut = 38; l->flutter = 10;
-    l->low = l->mid = l->high = 50; l->flip = 12; l->mute = 1u << L_LEAD | 1u << L_STAB; l->etime = 3;    /* the sample alone, and its ghost: the rest is there to be let in */
+    l->low = l->mid = l->high = 50; l->flip = 12; l->mute = 1u << L_GHOST | 1u << L_LEAD | 1u << L_STAB; l->etime = 3;    /* the sample alone: the rest is there to be let in */
      l->trate = 1; l->arate = 1; l->arange = 1; l->arnd = 20;
 }
 void gr_new_arp(loop_t *l, uint32_t seed)
@@ -220,7 +220,7 @@ static uint32_t rc_bit(rc_t *r)
     rc_norm(r);
     return b;
 }
-static uint32_t src_off(int s) { return s < NREC ? REC[s].off : s < 2 * NREC + NINST ? INST[s - NREC].off : (uint32_t)sizeof CRATE; }
+static uint32_t src_off(int s) { return s < NREC ? REC[s].off : s < NREC + NINST ? INST[s - NREC].off : (uint32_t)sizeof CRATE; }
 static int32_t src_len(int s) { return (int32_t)(s < NREC ? REC[s].len : INST[s - NREC].len); }
 static uint32_t src_nf(int s) { return s < NREC ? REC[s].nf : INST[s - NREC].len / FN; }      /* the frames it has: a bar of a record may go round */
 static uint32_t src_idx(int s) { return s < NREC ? REC[s].idx : INST[s - NREC].idx; }
@@ -451,7 +451,7 @@ static void lead(const loop_t *l, int note, float semi, int32_t gate, int live, 
     voice_t *v = start(L_LEAD, NREC + i, 0, 0, 0.5f * fm_exp2f(((float)note + semi - (float)INST[i].note) / 12.0f), gate, vel, live, note, 0.003f);
     v->rk = decay(0.35f);
 }
-/* the arpeggio: one clean note of the record, played up and down the record's own harmony, or the chord held. It is a
+/* the arpeggio: one clean note, of an instrument that goes with the record, up and down the record's own harmony, or the chord held. It is a
  * figure of one bar that comes round, the fourth time with another end; its seed says which, and where it breathes. */
 static const uint8_t ARATE[NRATE] = {48, 24, 16, 12, 8, 6};                    /* twelfths of a step */
 static int32_t ar_at(const loop_t *l, int32_t k)          /* when its note k comes: with the loop's swing */
@@ -463,7 +463,7 @@ static int32_t ar_at(const loop_t *l, int32_t k)          /* when its note k com
 static int arp_pick(const loop_t *l, const uint8_t *at, int32_t k, int step, int *slice, int *how)   /* its note k: semitones from REC's note; how: 0 silent, 1, 2 backwards, 3 a slice */
 {
     const rec_t *r = &REC[l->rec];
-    int per = 192 / ARATE[l->arate % NRATE], b = (int)(k % per), i, j, m, n = lim(ar.n, 0, 8), semi[8], g, base = INST[NINST + l->rec].note;
+    int per = 192 / ARATE[l->arate % NRATE], b = (int)(k % per), i, j, m, n = lim(ar.n, 0, 8), semi[8], g, base = INST[REC[l->rec].tone].note;
     uint32_t h = (l->aseed ^ (uint32_t)(b + (k / per % 4 == 3 && b * 4 >= per * 3 ? 97 : 0)) * 2654435761u) | 1u;
     *slice = at[step / 2 & ~3];
     *how = 1;
@@ -496,7 +496,8 @@ static int arp_pick(const loop_t *l, const uint8_t *at, int32_t k, int step, int
 static void arp_note(const pat_t *p, int32_t k, int32_t at)
 {
     const loop_t *l = &p->l;
-    int step = (int)(at / spp) % p->steps, sl, how, g = arp_pick(l, p->at, k, step, &sl, &how), src = NREC + NINST + l->rec;
+    const rec_t *r = &REC[l->rec];
+    int step = (int)(at / spp) % p->steps, sl, how, g = arp_pick(l, p->at, k, step, &sl, &how), src = NREC + r->tone;
     int32_t per = spp * ARATE[l->arate % NRATE] / 12, gate = l->length >= 100 ? 0 : (int32_t)((float)per * (0.1f + 0.009f * (float)l->length));
     float inc = g_inc(l) * fm_exp2f(((float)g + flip(l, step)) / 12.0f), at_ = 0.002f + (float)(l->attack * l->attack) * 0.000006f;
     voice_t *v;

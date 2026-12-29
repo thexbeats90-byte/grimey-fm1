@@ -1,7 +1,7 @@
 # Análisis: de qué está hecho un sample grimey, y qué hace GRIMEY con ello
 
-Se separa lo que dicen las fuentes de lo que es decisión nuestra. No se ha copiado ninguna grabación ni melodía: todas las piezas
-del FM-1 son propias. El análisis sale de entrevistas, artículos y créditos de samples, no de medir
+Se separa lo que dicen las fuentes de lo que es decisión nuestra. No se ha copiado ninguna grabación comercial: los discos
+del FM-1 salen de grabaciones en dominio público ([crate/SOUNDS.md](../crate/SOUNDS.md)). El análisis sale de entrevistas, artículos y créditos de samples, no de medir
 ni escuchar las grabaciones comerciales. **Aviso:** desde aquí esas páginas no se podían abrir; lo que se cita viene de los resúmenes del buscador, no de
 los artículos completos.
 
@@ -9,10 +9,10 @@ los artículos completos.
 
 | Quién | Qué hace | Fuente | En el FM-1 |
 | --- | --- | --- | --- |
-| **Daringer** | Loops de piano de jazz de los vinilos de su padre, girados y **frenados**; prog-rock italiano que da frío | [Okayplayer](https://www.okayplayer.com/behind-the-beat-how-dr-birds-cemented-the-impact-of-griselda-daringer-on-hip-hop/694483) | Los discos suenan de 1 a 6 semitonos por debajo de su tono; DON, SHADOWS, ACID y GIALLO |
-| **Daringer** | Se salta las flautas del disco y se queda con la parte **malvada** | Una entrevista en podcast; el buscador la resume sin decir cuál. Sobre su método: [Ambrosia for Heads](https://ambrosiaforheads.com/2022/09/producer-daringer-on-creating-griselda-sound/), [HexLoops](https://hexloops.com/producers/daringer) | Ninguna pieza en modo mayor; acordes menores, disminuidos y con la segunda menor |
-| **Beat Butcha** (*WWCD*) | Sin samples ajenos: toca un acorde, le pone emulación de cinta, añade guitarra y **se samplea a sí mismo** | [Ambrosia for Heads](https://ambrosiaforheads.com/2019/12/griselda-daringer-beat-butcha-no-samples-wwcd/), [DJBooth](https://djbooth.net/features/2020-09-24-beat-butcha-audiomack-interview/) | Es exactamente el método del catálogo: instrumentos reales, sala, cinta y corte |
-| **Havoc** (*Shook Ones Pt. II*) | Unos 3 segundos de piano de Herbie Hancock, frenados y tocados a **dos alturas** | [Tracklib](https://www.tracklib.com/blog/sample-breakdowns-nas-jayz-mobbdeep-nujabes) | EDIT > FLIP: un compás sí y otro no a otra altura; el disco SHADOWS |
+| **Daringer** | Loops de piano de jazz de los vinilos de su padre, girados y **frenados**; prog-rock italiano que da frío | [Okayplayer](https://www.okayplayer.com/behind-the-beat-how-dr-birds-cemented-the-impact-of-griselda-daringer-on-hip-hop/694483) | Los discos suenan de 1 a 6 semitonos por debajo de su tono |
+| **Daringer** | Se salta las flautas del disco y se queda con la parte **malvada** | Una entrevista en podcast; el buscador la resume sin decir cuál. Sobre su método: [Ambrosia for Heads](https://ambrosiaforheads.com/2022/09/producer-daringer-on-creating-griselda-sound/), [HexLoops](https://hexloops.com/producers/daringer) | `dig.py` busca los compases con acordes menores, disminuidos y semidisminuidos |
+| **Beat Butcha** (*WWCD*) | Sin samples ajenos: toca un acorde, le pone emulación de cinta, añade guitarra y **se samplea a sí mismo** | [Ambrosia for Heads](https://ambrosiaforheads.com/2019/12/griselda-daringer-beat-butcha-no-samples-wwcd/), [DJBooth](https://djbooth.net/features/2020-09-24-beat-butcha-audiomack-interview/) | La cinta y el corte de todos los discos |
+| **Havoc** (*Shook Ones Pt. II*) | Unos 3 segundos de piano de Herbie Hancock, frenados y tocados a **dos alturas** | [Tracklib](https://www.tracklib.com/blog/sample-breakdowns-nas-jayz-mobbdeep-nujabes) | EDIT > FLIP: un compás sí y otro no a otra altura |
 | **The Alchemist** | Referente del loop **sin batería**; cortar es deshacer cada trocito y volver a montarlo. *The Realest* es un loop de dos compases tal cual | [Complex](https://amp.www.complex.com/music/the-alchemist-interview-best-hip-hop-producer-alive-2021/), [Billboard](https://www.billboard.com/music/rb-hip-hop/conway-the-machine-alchemist-lulu-interview-9346312/), [MusicRadar](https://www.musicradar.com/news/the-alchemist-beatmaking-tips) | Los discos duran uno o dos compases; estilo LOOP (casi entero) frente a BRUTAL (muy cortado) |
 
 Los créditos de samples de Griselda (WhoSampled, que editan sus usuarios) apuntan al mismo sitio: canción italiana de los 70 y
@@ -21,14 +21,17 @@ Los créditos de samples de Griselda (WhoSampled, que editan sus usuarios) apunt
 ([*Pissy Work*](https://www.whosampled.com/Westside-Gunn/Pissy-Work/), Nick Ingman) y prog
 ([*Jasmine's*](https://www.whosampled.com/Benny-the-Butcher/Jasmine's/), Bruford).
 
+*A Friend of Ours* (2018), de **Benny the Butcher**, va por ahí: *Jackpot* samplea música de librería
+([Brian Bennett, *Solstice*, 1978](https://www.whosampled.com/sample/576607/Benny-the-Butcher-Elcamino-Jackpot-Brian-Bennett-Solstice/)) y *The Hunter 2*, una
+canción con voz y orquesta ([*Superstar*, de los Carpenters](https://www.whosampled.com/album/Benny-the-Butcher/A-Friend-Of-Ours/)). De los samples de la segunda parte no encontramos datos.
+
 ## Lo que decidimos a partir de ahí
 
-- **Pocas notas.** Un motivo de dos a cinco golpes que se repite y silencio alrededor. Los discos de la beta 6 tenían 25 notas de media, con acordes,
-  melodía y colchón a la vez; los de ahora, unas 6. La mitad son loops de un compás, sin adornos.
-- **Armonía.** Un acorde menor y su vecino a un semitono, disminuido o con su dominante. Cada disco lleva escrita su armonía: el arpegio y el solista solo usan esas notas.
-- **Tempo.** De 76 a 94 BPM escritos; el FM-1 los frena.
-- **Timbre.** Uno o dos instrumentos por disco: piano, Rhodes, Wurlitzer, Pianet, guitarras, clavecín, órgano, cuerdas, metal con sordina, fagot,
-  marimba, cítara, armónica, campanas. Muchos están tocados varios semitonos por encima y frenados, como un vinilo a menos vueltas, y cada uno tiene su sala.
+- **Grabaciones, no notas sueltas.** Todos esos samples son conjuntos enteros sonando a la vez en una sala, muchos con voz. Un instrumento tocado nota a nota
+  no llega ahí. Desde la beta 8 los discos son compases de grabaciones reales: sopranos, cantantes, cuartetos, orquestas y arpa.
+- **Solo el sample.** Al empezar no hay nada encima: las demás capas esperan silenciadas.
+- **Armonía.** Compases que se quedan en acordes menores, disminuidos o semidisminuidos. Cada disco lleva escrita la suya: el arpegio y el solista solo usan esas notas.
+- **Compases que dan la vuelta.** `dig.py` busca los que empiezan en un ataque, se mueven a pulso y acaban donde empiezan. Los eligió un programa, no un oído.
 - **Espacio para ti.** Sin batería y con los graves recortados: el bajo y el ritmo los pones en la SP.
 - **La suciedad es un mando, no un defecto.** El audio va a 22 kHz con un códec propio que deja su ruido más o menos a la altura de lo que
   el oído tapa (0 dB de media según nuestro modelo, +3 en lo peor). Lo sucio lo añades tú con VINYL, DISTORT y CASSETTE.

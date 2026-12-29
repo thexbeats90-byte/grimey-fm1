@@ -2,8 +2,8 @@
 
 ![Inicio](img/splash.png) ![Los cuatro efectos](img/fx.png) ![El arpegio](img/arp.png)
 
-GRIMEY es un sampler con su propia caja de discos: 33 piezas oscuras de uno o dos compases, originales y de pocas notas, tocadas con instrumentos
-reales grabados. El FM-1 elige un disco, lo frena, lo corta en 16 trozos y lo vuelve a montar.
+GRIMEY es un sampler con su propia caja de discos: 32 trozos oscuros, de uno o dos compases,
+sacados de grabaciones reales en dominio público: sopranos, cantantes, cuartetos, orquestas y arpa. El FM-1 elige un disco, lo frena, lo corta en 16 trozos y lo vuelve a montar.
 
 ## Empezar
 | Control | Qué hace |
@@ -12,7 +12,7 @@ reales grabados. El FM-1 elige un disco, lo frena, lo corta en 16 trozos y lo vu
 | **HOME** | Otro loop: otro disco, otros cortes |
 | **Teclas** | Cada una pone el sample a otra altura |
 | **ALGORITHM** | Estilo: QUEENS (cortes secos, a dos alturas), BUFFALO (casi entero, lento), LOOP (entero y ancho), BRUTAL (muy cortado) |
-| **ARP** | Arpegia el sample. Cada pulsación, un arpegio distinto |
+| **ARP** | Arpegia el sample. En su página, cada pulsación es un arpegio distinto; desde otra página, se apaga |
 | **REC** | Modo SP: el loop completo y después cada capa sola, con un compás de silencio entre ellas |
 | **SELECT** | Elegir capa: LOOP, GHOST, LEAD, STAB o DUST |
 | **PRESETS** | El sonido de la capa elegida (abajo) |
@@ -27,13 +27,13 @@ El DO central es el sample tal cual; cada tecla lo sube o lo baja un semitono.
 - **Con ARP encendido:** el arpegio recorre las teclas que mantengas. Con una sola, mueve a esa altura el arpegio del disco.
 
 ## Las capas
-Al empezar suenan LOOP, GHOST y DUST. **LEAD y STAB están silenciadas** para dejar aire: elígelas con SELECT y pulsa SEL.
+Al empezar suenan LOOP y DUST: solo el sample. **GHOST, LEAD y STAB están silenciadas**: elígelas con SELECT y pulsa SEL.
 
 | Capa | Qué es | PRESETS | Las teclas |
 | --- | --- | --- | --- |
-| **LOOP** | El disco cortado | Los 33 discos | El sample, afinado |
+| **LOOP** | El disco cortado | Los 32 discos | El sample, afinado |
 | **GHOST** | El mismo disco detrás de sí mismo | REVERSE, OCTAVE, FREEZE, ECHO | El efecto, afinado |
-| **LEAD** | Un solista que responde | FLUTE, TRUMPET, VIOLIN, CELESTE, GUITAR, RHODES | Melodía |
+| **LEAD** | Un solista que responde | FLUTE, TRUMPET, VIOLIN, CELESTE, GUITAR, RHODES, PIANO, HARP, CHOIR, OOH | Melodía |
 | **STAB** | Golpes cortos | Cuatro trozos fuertes del disco | El golpe, afinado |
 | **DUST** | Ruido de fondo | VINYL, TAPE, RAIN | Frenan la cinta mientras las mantienes |
 
@@ -41,17 +41,17 @@ Los marcados con · son loops de un compás; el resto, de dos.
 
 | Disco | Suena a | Disco | Suena a | Disco | Suena a |
 | --- | --- | --- | --- | --- | --- |
-| CELESTE | celesta y piano | VELVET · | guitarra de jazz | MORGUE · | vibráfono con arco y piano |
-| DON | piano de jazz | ROMA | guitarra de nailon | COLD WAR · | salterio y piano |
-| GALLOWS · | piano seco, a golpes | NARCO | guitarra española | NOIR | trompeta con sordina |
-| SHADOWS | piano a dos alturas | ACID · | fuzz y órgano | CONSIGLIERE · | metal con sordina |
-| GIALLO | clavecín y violines | OPIUM · | cítara en trémolo | SICARIO · | trombón |
-| SMOKE | Wurlitzer | STILETTO · | cuerda pellizcada | CORNICHE | fagot y pizzicato |
-| MIRAGE · | Rhodes y trompa | BROWNSTONE · | marimba y vibráfono | SOLITAIRE | clarinete y arpa |
-| PIANETA · | Pianet | WIDOW | violín y cuerdas | FOG | vibráfono y flauta |
-| VESPERS · | órgano antiguo y campana | TREMOR · | trémolo de cuerda y piano | DUST BOWL | armónica y guitarra |
-| WARD 9 · | caja de música | HUSTLER | violines y Rhodes | LAST CALL | saxo y piano |
-| DUEL | guitarra con trémolo | FURS · | violines y arpa | TENEMENT | oboe y arpa |
+| OPERA · | soprano y orquesta | BLACK GLOVES · | cuerdas, tensión | WIDOW | cuerdas muy lentas |
+| CURTAIN · | soprano, otro verso | MONTANA · | cuarteto, lamento | COURTROOM · | orquesta |
+| LAST ARIA | soprano, el final | LACKAWANNA | cuarteto y voces | EAST SIDE | orquesta que camina |
+| OLD SINGER · | cantante y banda | PELHAM · | cuarteto grave | GREASE · | cuarteto nervioso |
+| LOUNGE | cantante, más suave | WIRETAP · | cuarteto, intriga | SCALES · | cuarteto que baja |
+| TESTIMONY · | voces y banda | STASH | cuarteto lento | SIX SHOTS · | cuarteto, golpes |
+| CHURCH · | voces, más lentas | INDICTMENT · | cuarteto disminuido | HITMAN | cuarteto agresivo |
+| PENTHOUSE | arpa y cuerdas | LONG WAY · | cuarteto y coro | SUNDAY · | orquesta y coro |
+| MARBLE · | arpa sola delante | PIZZERIA · | cuerdas en pizzicato | PRAYER | cuarteto, rezo |
+| SMOKE RING · | arpa, frase corta | CONSIGLIERE · | cuerdas, película de mafia | KINGPIN | orquesta grande |
+| CZARDAS · | cuerdas con ritmo | FUNERAL · | cuerdas de entierro |  |  |
 
 ## Las páginas
 Cada botón abre su página y cada página tiene su propio dibujo. Pulsa otra vez el mismo botón para pasar a la siguiente; después de la última
@@ -74,7 +74,7 @@ vuelve el árbol.
 | **SAVE** | SAVE | SLOT | LOAD | SAVE | ERASE |
 
 - **VINYL:** compresión, chasquidos y alabeo de un plato. **CASSETTE:** saturación, agudos que se van, soplido, oscilación y enganches de cinta.
-- **ARP:** gira MODE hasta OFF para apagarlo. Toca una nota limpia del disco por los acordes de ese disco, en una frase de un compás que se repite. Con RANDOM alto deja más silencios, mete trozos del disco, salta de octava o va del revés. En esta página las teclas mueven siempre el arpegio.
+- **ARP:** para apagarlo, pulsa ARP desde cualquier otra página (dirá ARP OFF), o gira MODE hasta OFF. Un instrumento que pega con el disco recorre sus acordes, en una frase de un compás que se repite. Con RANDOM alto deja más silencios, mete trozos del disco, salta de octava o va del revés. En esta página las teclas mueven siempre el arpegio.
 - **SEQ:** aquí las teclas blancas son los 16 trozos y las negras el de su izquierda del revés. Cada una se escribe en el paso actual y pasa al siguiente.
 
 ## Guardar: 32 casillas

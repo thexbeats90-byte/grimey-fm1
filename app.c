@@ -5,7 +5,7 @@
 #include "scene.c"
 #include "views.c"
 
-#define SET_MAGIC 0x47524D37u            /* "GRM7" */
+#define SET_MAGIC 0x47524D38u            /* "GRM8" */
 #define NSLOT 32                         /* two banks of 16 */
 #define NHIST 16
 typedef struct {
@@ -34,7 +34,7 @@ static struct {
     uint8_t note[NKEYS], nlay[NKEYS];    /* what each held key started */
     uint8_t page, redraw, push, dirty;   /* push: 1 hand the loop to the engine, 2 from its start */
     uint8_t step;                        /* the slot the SEQ page edits */
-    uint8_t slot, erase;                 /* the place chosen on the SAVE page; how far its eraser is turned */
+    uint8_t slot, erase, arp;                /* the place chosen on the SAVE page; how far its eraser is turned; the arpeggio last switched off */
     uint32_t act;                        /* no loading or saving again before then: one turn is one */
     uint8_t combo;                       /* HOME or SAVE was used with another key: its release does nothing */
     loop_t hist[NHIST];
@@ -148,7 +148,7 @@ void app_init(void)
         for (i = 0; i < NSLOT / 8; i++) set.used[i] = 0;
         gr_defaults(&set.now);
         set.now.style = ST_BUFFALO;
-        for (i = 1; i == 1 || set.now.rec != R_CELESTE; i++) gr_new(&set.now, (uint32_t)i, 1);
+        for (i = 1; i == 1 || (set.now.rec != R_PENTHOUSE && i < 500); i++) gr_new(&set.now, (uint32_t)i, 1);
         set.slot[0] = set.now;
         set.used[0] = 1;
     }
@@ -350,10 +350,21 @@ static void button(uint32_t k, uint32_t held)
         set.now.mute ^= bit; ui.dirty = 1; push(0); app_say(LAY[set.lay], set.now.mute & bit ? "MUTED" : "ON");
         break;
     case B_ARP:                                           /* with HOME: only the chosen layer anew */
-        if (!(held >> B_HOME & 1u)) {                     /* its page; there, another arpeggio at every press */
+        if (!(held >> B_HOME & 1u)) {                     /* on, and its page; there, another at every press; from any other page, off */
             int there = ui.page == PG_ARP;
+            loop_t *l = &set.now;
+            if (l->arp && !there) {                       /* on, and seen from elsewhere: off, where you are */
+                ui.arp = l->arp;
+                l->arp = AR_OFF;
+                ui.dirty = 1; push(0);
+                app_say("ARP", "OFF");
+                break;
+            }
             ui.page = PG_ARP;
-            if (there || !set.now.arp) { gr_new_arp(&set.now, entropy()); ui.dirty = 1; push(0); }
+            if (!l->arp && ui.arp && l->aseed) l->arp = ui.arp;                 /* the one there was */
+            else gr_new_arp(l, entropy());
+            ui.arp = 0;
+            ui.dirty = 1; push(0);
             if (gr_export_part() < 0 && !gr_playing() && !there) gr_play(1);
             app_say("ARP", there ? "RANDOM" : "ON");
             break;
