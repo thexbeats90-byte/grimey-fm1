@@ -29,13 +29,13 @@ static uint32_t rn(uint32_t *s, uint32_t n) { return (gr_rand(s) >> 8) % n; }
 static int pct(uint32_t *s, uint32_t p) { return rn(s, 100) < p; }
 
 /* ------------------------------------------------------------ the loops --- */
-#define NDIG 10
+#define NDIG 5
 typedef struct { uint8_t rec[NDIG], plo, phi, cut, vinyl, room, dist, tape, echo, width, chop, repeat, reverse, holes, swing, flip, lead, stab; } style_t;
 static const style_t STY[NSTYLE] = {                      /* the records it digs for, how far it slows them, its sound */
-    {{R_OPERA, R_HITMAN, R_STASH, R_KINGPIN, R_CZARDAS, R_LAST_ARIA, R_PELHAM, R_SIX_SHOTS, R_GREASE, R_CONSIGLIERE}, 8, 11, 86, 24, 30, 14, 26, 10, 35, 30, 6, 6, 8, 57, 45, 20, 25},
-    {{R_OLD_SINGER, R_LOUNGE, R_PENTHOUSE, R_MARBLE, R_TESTIMONY, R_SMOKE_RING, R_SUNDAY, R_LONG_WAY, R_SCALES, R_COURTROOM}, 8, 11, 90, 30, 34, 10, 30, 14, 45, 12, 0, 8, 4, 58, 20, 15, 15},
-    {{R_CURTAIN, R_CHURCH, R_FUNERAL, R_WIDOW, R_PRAYER, R_LACKAWANNA, R_MONTANA, R_EAST_SIDE, R_LAST_ARIA, R_LONG_WAY}, 9, 12, 94, 26, 30, 6, 22, 18, 50, 0, 0, 0, 0, 55, 10, 15, 10},
-    {{R_BLACK_GLOVES, R_PIZZERIA, R_CONSIGLIERE, R_INDICTMENT, R_WIRETAP, R_HITMAN, R_CZARDAS, R_OPERA, R_SIX_SHOTS, R_SMOKE_RING}, 7, 11, 92, 20, 26, 28, 36, 12, 40, 50, 18, 18, 20, 56, 30, 15, 35}};
+    {{R_SPANISH_KEY, R_VIGIL, R_SAX_MAN, R_BLACK_GLOVES, R_STASH}, 8, 11, 86, 24, 30, 14, 26, 10, 35, 30, 6, 6, 8, 57, 45, 20, 25},
+    {{R_CANTINA, R_LOUNGE, R_CHURCH, R_REVIVAL, R_ALONE}, 8, 11, 90, 30, 34, 10, 30, 14, 45, 12, 0, 8, 4, 58, 20, 15, 15},
+    {{R_PENTHOUSE, R_WIDOW, R_OPERA, R_COURTROOM, R_HYMN}, 9, 12, 94, 26, 30, 6, 22, 18, 50, 0, 0, 0, 0, 55, 10, 15, 10},
+    {{R_DESERT, R_GARDEN, R_KINGPIN, R_BACK_ROOM, R_ORGAN}, 7, 11, 92, 20, 26, 28, 36, 12, 40, 50, 18, 18, 20, 56, 30, 15, 35}};
 
 int gr_ntimb(int lay) { return lay == L_LOOP ? NREC : lay == L_GHOST ? NGHOST : lay == L_LEAD ? NINST : lay == L_STAB ? 4 : NDUST; }
 static float ratio(const loop_t *l) { return fm_exp2f(((float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f) / 12.0f); }
@@ -51,17 +51,7 @@ void gr_defaults(loop_t *l)
     for (i = 0; i < NSLOTS; i++) l->ed[i] = 0xFF;
     l->style = ST_BUFFALO; l->bars = 4; l->bpm = 70; l->swing = 56; l->pitch = 9; l->length = 100; l->tune = 50; l->locut = 38; l->flutter = 10;
     l->low = l->mid = l->high = 50; l->flip = 12; l->mute = 1u << L_GHOST | 1u << L_LEAD | 1u << L_STAB; l->etime = 3;    /* the sample alone: the rest is there to be let in */
-     l->trate = 1; l->arate = 1; l->arange = 1; l->arnd = 20;
-}
-void gr_new_arp(loop_t *l, uint32_t seed)
-{
-    static const uint8_t RATE[8] = {1, 1, 1, 1, 2, 3, 3, 0};
-    seed = (seed + 1u) * 2654435761u; gr_rand(&seed); gr_rand(&seed);
-    l->aseed = gr_rand(&seed);
-    l->arp = (uint8_t)(1 + (l->arp ? l->arp - 1 + 1 + rn(&seed, NARP - 2) : rn(&seed, NARP - 1)) % (NARP - 1));     /* never the same way twice running */
-    l->arate = RATE[rn(&seed, 8)];
-    l->arange = (uint8_t)(1 + rn(&seed, 2));
-    l->arnd = (uint8_t)(15 + rn(&seed, 7) * 5);
+    l->trate = 1;
 }
 void gr_new_layer(loop_t *l, int lay, uint32_t seed)
 {
@@ -84,13 +74,13 @@ void gr_new(loop_t *l, uint32_t seed, int sound)
         l->bpm = (uint8_t)gr_natural_bpm(l);
         l->flip = 12;                                     /* every other bar lower or higher, the Queensbridge way */
         if (pct(&s, t->flip)) { static const uint8_t FL[6] = {9, 10, 7, 11, 15, 9}; l->flip = FL[rn(&s, 6)]; }
-        if (l->arp) gr_new_arp(l, gr_rand(&s));
     }
     for (i = 0; i < NLAY; i++)
         if (!(l->lock >> i & 1u)) gr_new_layer(l, i, gr_rand(&s));
     if (sound) {
         l->cut = t->cut; l->vinyl = t->vinyl; l->room = t->room; l->dist = t->dist; l->tape = t->tape; l->echo = t->echo; l->width = t->width;
-        l->chop = t->chop; l->repeat = t->repeat; l->reverse = t->reverse; l->holes = t->holes; l->swing = t->swing;
+        i = 40 + (int)rn(&s, 121);                        /* from hardly cut to cut hard, round what the style does */
+        l->chop = (uint8_t)lim(t->chop * i / 100, 0, 100); l->reverse = t->reverse; l->repeat = pct(&s, 60) ? 0 : t->repeat; l->holes = (uint8_t)(t->holes * (int)(50u + rn(&s, 100)) / 100); l->swing = t->swing;
     }
     l->timb[L_DUST] = DU_VINYL;
 }
@@ -312,7 +302,7 @@ static void crate_init(void)
 /* ------------------------------------------------------------- playback --- */
 #define NV 12
 typedef struct {
-    uint8_t on, lay, live, rel, src, pp;   /* src: a record, or NREC + an instrument; pp: to and fro in [lo, hi) */
+    uint8_t on, lay, live, own, rel, src, pp;   /* own: the player's, let go or not; src: a record, or NREC + an instrument; pp: to and fro in [lo, hi) */
     uint8_t full, s0, s1;                  /* full: h holds the four samples round ip; the frames in use */
     int16_t note, rev;
     int32_t ip, lo, hi, gate, blk;
@@ -348,7 +338,7 @@ static voice_t *start(int lay, int src, int32_t at, int rev, float inc, int32_t 
         float q = !V[i].on ? -1.0f : V[i].env * (V[i].rel ? 0.2f : 1.0f) + (V[i].live ? 1.0f : 0.0f);
         if (q < worst) { worst = q; v = &V[i]; }
     }
-    v->on = 1; v->lay = (uint8_t)lay; v->src = (uint8_t)src; v->live = (uint8_t)live; v->rel = 0; v->pp = 0; v->note = (int16_t)note;
+    v->on = 1; v->own = (uint8_t)live; v->lay = (uint8_t)lay; v->src = (uint8_t)src; v->live = (uint8_t)live; v->rel = 0; v->pp = 0; v->note = (int16_t)note;
     v->ip = at; v->rev = (int16_t)rev; v->fr = 0.0f; v->inc = inc; v->gate = gate; v->vel = vel; v->env = 0.0f; v->full = 0; v->blk = -1;
     v->att = 1.0f / (att * GR_SR); v->rk = decay(0.05f);
     return v;
@@ -385,8 +375,10 @@ static int32_t pos, len, nstep, nat, spp;                 /* samples into the lo
 static volatile int32_t part = -1, shown_step = -1;
 static int32_t gap;                      /* samples of silence left between the parts */
 static volatile uint8_t mask = 0x1F;
-static float lev[NLAY], speed = 1.0f, trans = 1.0f;       /* trans: the key held on the loop, as a ratio */
-static struct { uint8_t key[8], n; int32_t t, in, per, k, up; } ar;            /* the keys held on the loop, and the arpeggio */
+static float lev[NLAY], speed = 1.0f, duck = 1.0f;        /* duck: the loop, silent behind a chop that is held */
+static volatile uint8_t ticking;
+static volatile int16_t held_pad = -1;
+static struct { float env, ph; } tick;
 static struct { int32_t n, per, in, sl; float up; } rq;             /* a slot's repeats still to come */
 
 static int32_t step_at(const pat_t *p, int32_t s)         /* sixteenths swing, off-beat eighths half as much */
@@ -410,11 +402,12 @@ static void hush(int lay, float t)       /* the loop's sounds let go (lay -1: al
 {
     int i;
     for (i = 0; i < NV; i++)
-        if (V[i].on && !V[i].live && (lay < 0 || V[i].lay == lay)) { V[i].rel = 1; V[i].rk = decay(t); }
+        if (V[i].on && !V[i].live && !(V[i].own && lay == L_LOOP) && (lay < 0 || V[i].lay == lay)) { V[i].rel = 1; V[i].rk = decay(t); }
 }
 static float g_inc(const loop_t *l) { return 0.5f * ratio(l); }                 /* the crate is at 22050 Hz */
 static float flip(const loop_t *l, int step) { return step >> 4 & 1 ? (float)l->flip - 12.0f : 0.0f; }
-static int32_t slice_at(const loop_t *l, int s) { return (int32_t)(REC[l->rec].len / NSLICE) * (s & 15); }
+static int32_t slice_at(const loop_t *l, int s) { return (int32_t)REC[l->rec].pad[s & 15] * 16; }            /* a chop starts on its attack */
+static int32_t slice_n(const loop_t *l, int s) { return (s & 15) == 15 ? (int32_t)REC[l->rec].len - slice_at(l, 15) : slice_at(l, s + 1) - slice_at(l, s); }
 static float g_att(const loop_t *l) { return 0.003f + (float)(l->attack * l->attack) * 0.000025f; }
 static float g_tail(const loop_t *l) { return 0.012f + (float)(l->release * l->release) * 0.00009f; }
 static void cut_in(const loop_t *l, int sl, int rev, int32_t dur, float semi)   /* the main loop: one slice at a time */
@@ -422,7 +415,7 @@ static void cut_in(const loop_t *l, int sl, int rev, int32_t dur, float semi)   
     int32_t a = slice_at(l, sl), g = l->length >= 100 ? 0 : (int32_t)((float)dur * (0.08f + 0.0092f * (float)l->length));
     voice_t *v;
     hush(L_LOOP, g_tail(l));
-    v = start(L_LOOP, l->rec, rev ? a + (int32_t)(REC[l->rec].len / NSLICE) - 1 : a, rev, g_inc(l) * fm_exp2f(semi / 12.0f), g, 0.92f, 0, 0, g_att(l));
+    v = start(L_LOOP, l->rec, rev ? a + slice_n(l, sl) - 1 : a, rev, g_inc(l) * fm_exp2f(semi / 12.0f), g, 0.92f, 0, 0, g_att(l));
     v->rk = decay(0.05f + g_tail(l));
 }
 static int32_t until_next(const pat_t *p, int s)          /* samples to the loop's next cut */
@@ -451,77 +444,18 @@ static void lead(const loop_t *l, int note, float semi, int32_t gate, int live, 
     voice_t *v = start(L_LEAD, NREC + i, 0, 0, 0.5f * fm_exp2f(((float)note + semi - (float)INST[i].note) / 12.0f), gate, vel, live, note, 0.003f);
     v->rk = decay(0.35f);
 }
-/* the arpeggio: one clean note, of an instrument that goes with the record, up and down the record's own harmony, or the chord held. It is a
- * figure of one bar that comes round, the fourth time with another end; its seed says which, and where it breathes. */
-static const uint8_t ARATE[NRATE] = {48, 24, 16, 12, 8, 6};                    /* twelfths of a step */
-static int32_t ar_at(const loop_t *l, int32_t k)          /* when its note k comes: with the loop's swing */
-{
-    int r = l->arate % NRATE;
-    float w = (float)spp * ((float)l->swing - 50.0f) / 50.0f;
-    return spp * ARATE[r] * k / 12 + (k & 1 ? (r == 1 ? (int32_t)(w * 0.5f) : r == 3 ? (int32_t)w : 0) : r == 3 && (k & 2) ? (int32_t)(w * 0.5f) : 0);
-}
-static int arp_pick(const loop_t *l, const uint8_t *at, int32_t k, int step, int *slice, int *how)   /* its note k: semitones from REC's note; how: 0 silent, 1, 2 backwards, 3 a slice */
-{
-    const rec_t *r = &REC[l->rec];
-    int per = 192 / ARATE[l->arate % NRATE], b = (int)(k % per), i, j, m, n = lim(ar.n, 0, 8), semi[8], g, base = INST[REC[l->rec].tone].note;
-    uint32_t h = (l->aseed ^ (uint32_t)(b + (k / per % 4 == 3 && b * 4 >= per * 3 ? 97 : 0)) * 2654435761u) | 1u;
-    *slice = at[step / 2 & ~3];
-    *how = 1;
-    gr_rand(&h); gr_rand(&h); gr_rand(&h);
-    if (n > 1) {                                          /* the keys held, from the lowest; middle C is the record's root */
-        g = ((int)r->root - base % 12 + 18) % 12 - 6;
-        for (i = 0; i < n; i++) semi[i] = ar.key[i] - 60 + g;
-        for (i = 1; i < n; i++) for (j = i; j && semi[j - 1] > semi[j]; j--) { m = semi[j]; semi[j] = semi[j - 1]; semi[j - 1] = m; }
-    } else {                                              /* what the record has at this half bar, moved by a key */
-        uint32_t pcs = r->pcs[*slice / 2 & 7];
-        for (i = -4, m = 0; i < 8; i++) if (pcs >> ((base + i) % 12) & 1u && m < 4) semi[m++] = i + (n ? ar.key[0] - 60 : 0);
-        n = m;
-    }
-    m = n * lim(l->arange, 1, 3);
-    b += (int)(l->aseed >> 9 & 3u);                       /* where in the figure the bar begins */
-    if (l->arp == AR_UP) i = b % m;
-    else if (l->arp == AR_DOWN) i = m - 1 - b % m;
-    else if (l->arp == AR_BOTH) { j = m > 1 ? 2 * m - 2 : 1; i = b % j; if (i >= m) i = j - i; }
-    else i = (int)rn(&h, (uint32_t)m);
-    g = semi[i % n] + 12 * (i / n) - (l->arange > 2 ? 12 : 0);
-    if (k % per && rn(&h, 100) < l->arnd) {                     /* chance: it breathes, a slice of the record, backwards, an octave */
-        i = (int)rn(&h, 10);
-        if (i < 5) *how = 0;
-        else if (i < 7) { *how = 3; *slice = r->stab[rn(&h, 4)]; g = n && ar.n ? ar.key[0] - 60 : 0; }
-        else if (i < 8) *how = 2;
-        else g += g > 5 ? -12 : 12;
-    }
-    return g;
-}
-static void arp_note(const pat_t *p, int32_t k, int32_t at)
-{
-    const loop_t *l = &p->l;
-    const rec_t *r = &REC[l->rec];
-    int step = (int)(at / spp) % p->steps, sl, how, g = arp_pick(l, p->at, k, step, &sl, &how), src = NREC + r->tone;
-    int32_t per = spp * ARATE[l->arate % NRATE] / 12, gate = l->length >= 100 ? 0 : (int32_t)((float)per * (0.1f + 0.009f * (float)l->length));
-    float inc = g_inc(l) * fm_exp2f(((float)g + flip(l, step)) / 12.0f), at_ = 0.002f + (float)(l->attack * l->attack) * 0.000006f;
-    voice_t *v;
-    if (!how) return;                                     /* the last note rings on through it */
-    hush(L_LOOP, 0.07f + g_tail(l));
-    if (how == 3) v = start(L_LOOP, l->rec, slice_at(l, sl), 0, inc, gate ? gate : 2 * spp, 0.85f, 0, 0, at_);
-    else v = start(L_LOOP, src, how == 2 ? src_len(src) * 2 / 5 : 0, how == 2, inc, gate, k & 3 ? 0.75f : 0.92f, 0, 0, at_);
-    v->rk = decay(0.07f + g_tail(l));
-}
 static void fire(const pat_t *p, int s)
 {
     const loop_t *l = &p->l;
     const ev_t *e = &p->e[L_LOOP][s];
     float fl = flip(l, s), tr = (float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f + fl, up = fm_exp2f(fl / 12.0f);
-    int moved = trans != 1.0f;
     shown_step = s;
-    if (l->arp) {
-        rq.n = 0;
-    } else if (!(s & 1) && ((p->slot[s / 2] >> 4 & 3) != PL_ON || moved)) {    /* moved by a key: cut at every slot, to keep time */
+    if ((s & 1) == (p->slot[s / 2] >> 6 == 3) && (p->slot[s / 2] >> 4 & 3) != PL_ON) {     /* on the slot, or its second sixteenth */
         rq.n = 0;
         if (!(mask & 1u << L_LOOP) || (p->slot[s / 2] >> 4 & 3) == PL_OFF) {
             hush(L_LOOP, 0.02f + g_tail(l));
         } else {
-            int r = p->slot[s / 2] >> 6, sl = p->slot[s / 2] & 15;
+            int r = p->slot[s / 2] >> 6 == 3 ? 0 : p->slot[s / 2] >> 6, sl = p->slot[s / 2] & 15;
             int32_t d = until_next(p, s);
             if (r) { rq.per = spp * 2 >> r; rq.n = (1 << r) - 1; rq.in = rq.per; rq.sl = sl; rq.up = fl; d = rq.per; }
             cut_in(l, sl, (p->slot[s / 2] >> 4 & 3) == PL_REV, d, fl);
@@ -548,37 +482,33 @@ void gr_live(int lay, int note, int vel)
 }
 void gr_live_irq(int lay, int note, int vel)
 {
-    const pat_t *p = &pat[cur];
-    const loop_t *l = &p->l;
-    float g = 0.35f + (float)vel / 195.0f;
+    const loop_t *l = &pat[cur].l;
+    float g = 0.35f + (float)vel / 195.0f, oct = fm_exp2f((float)((note >> 5) - 3));
     int i;
     if (lay == L_DUST) { tape_stop = vel != 0; return; }
-    if (lay == L_LOOP) {                                  /* the keys held, in the order they were pressed */
-        for (i = 0; i < ar.n && ar.key[i] != note; i++)
-            ;
-        if (i < ar.n) { for (ar.n--; i < ar.n; i++) ar.key[i] = ar.key[i + 1]; }
-        if (vel && ar.n < 8) ar.key[ar.n++] = (uint8_t)note;
-    }
     if (!vel) {
+        if (lay == L_LOOP && held_pad == (note & 31)) held_pad = -1;
+        if (lay == L_LOOP && l->shot) return;
         for (i = 0; i < NV; i++)
             if (V[i].on && V[i].live && V[i].note == note && V[i].lay == lay) { V[i].rel = 1; V[i].live = 0; }
         return;
     }
-    if (lay == L_PAD) {                                   /* a slice, over the loop */
-        int32_t a = slice_at(l, note & 15), q = src_len(l->rec) / NSLICE;
+    if (lay == L_LOOP) {                                  /* a chop: one at a time, and it runs on for as long as its key is down */
+        int sl = note & 15, rev = note >> 4 & 1;
+        float inc = g_inc(l) * oct;
+        int32_t a = slice_at(l, sl), q = slice_n(l, sl), gate = l->shot || l->length < 100 ? (int32_t)((float)q / inc * (l->length >= 100 ? 1.0f : 0.08f + 0.0092f * (float)l->length)) : 0;
         for (i = 0; i < NV; i++) if (V[i].on && V[i].lay == L_LOOP && V[i].live) { V[i].rel = 1; V[i].live = 0; V[i].rk = decay(0.015f); }
-        start(L_LOOP, l->rec, note >> 4 & 1 ? a + 2 * q - 1 : a, note >> 4 & 1, g_inc(l), 2 * spp, g, 1, note, g_att(l));
-    } else if (lay == L_LOOP) {                           /* the sample at the key's pitch; the running loop moves instead (gr_render) */
-        if (l->arp) { if (ar.n == 1 && !playing) { ar.t = 0; ar.k = 0; ar.in = 0; } }
-        else if (!playing) start(L_LOOP, l->rec, slice_at(l, l->start), 0, g_inc(l) * fm_exp2f((float)(note - 60) / 12.0f), 0, g, 1, note, g_att(l))->rk = decay(0.05f + g_tail(l));
+        start(L_LOOP, l->rec, rev ? a + q - 1 : a, rev, inc, gate, g, 1, note, g_att(l))->rk = decay(0.05f + g_tail(l));
+        held_pad = (int16_t)(note & 31);
     } else if (lay == L_GHOST) {
-        int st = shown_step < 0 ? l->start : shown_step / 2, m = l->timb[L_GHOST];
-        ev_t e = {1, shown_step < 0 ? l->start : p->at[st], m == GH_REVERSE ? PL_REV : PL_FWD, m == GH_OCTAVE ? 12 : 0, 0, 0};
-        ghost(l, &e, (float)(note - 60), 0, 1, note, g);
+        int m = l->timb[L_GHOST];
+        ev_t e = {1, (uint8_t)(note & 15), (m == GH_REVERSE) != (note >> 4 & 1) ? PL_REV : PL_FWD, m == GH_OCTAVE ? 12 : 0, 0, 0};
+        ghost(l, &e, m == GH_FREEZE && note >> 4 & 1 ? 12.0f : 12.0f * (float)((note >> 5) - 3), 0, 1, note, g);
     } else if (lay == L_LEAD) {
         lead(l, note, 0.0f, 0, 1, g);
     } else {
-        start(L_STAB, l->rec, slice_at(l, REC[l->rec].stab[l->timb[L_STAB] & 3]), 0, g_inc(l) * fm_exp2f((float)(note - 60) / 12.0f), spp * 6, g, 1, note, 0.002f);
+        int32_t a = slice_at(l, note), q = slice_n(l, note);                    /* a chop, short: STAB 1..4, a sixteenth to four */
+        start(L_STAB, l->rec, note >> 4 & 1 ? a + q - 1 : a, note >> 4 & 1, g_inc(l) * oct, spp * (1 + (l->timb[L_STAB] & 3)), g, 1, note, 0.002f);
     }
 }
 
@@ -627,15 +557,19 @@ static float room(int side, float x)
 static volatile float mtr[3], mlay[NLAY];                 /* for the screen: the bands' and the layers' levels */
 static void take_pattern(void)
 {
+    int i;
+    float r;
     if (!pend)
         return;
+    r = ratio(&pat[cur ^ 1u].l) / ratio(&pat[cur].l);     /* the pitch knob: what sounds goes with it */
+    if (r != 1.0f && pat[0].l.rec == pat[1].l.rec) for (i = 0; i < NV; i++) if (V[i].on && V[i].src < NREC) V[i].inc *= r;
     cur ^= 1u;
     if (pend_restart) { hush(-1, 0.03f); rq.n = 0; pos = 0; len = 0; }
     timing(&pat[cur]);
     pend = 0;
 }
 static void set_mask(const loop_t *l) { mask = (uint8_t)(part > 0 ? 1u << (part - 1) : ~(uint32_t)l->mute & 0x1Fu); }
-static void go(const pat_t *p, int pt) { hush(-1, 0.03f); rq.n = 0; playing = 1; pos = 0; part = pt; gap = 0; ar.in = 0; ar.k = 0; ar.t = 0; timing(p); }
+static void go(const pat_t *p, int pt) { hush(-1, 0.03f); rq.n = 0; playing = 1; pos = 0; part = pt; gap = 0; timing(p); }
 static float eqg(int k) { return (float)(k * k) * 0.0004f; }                   /* a band of the mixer: 50 as it is, 100 +12 dB */
 
 void gr_render(float *out, uint32_t n)
@@ -659,7 +593,6 @@ void gr_render(float *out, uint32_t n)
         lq_r++;
     }
     set_mask(l);
-    trans = playing && !l->arp && ar.n && part < 0 ? fm_exp2f(((float)ar.key[ar.n - 1] - 60.0f) / 12.0f) : 1.0f;
     if (!(mask & 1u << L_LOOP)) { hush(L_LOOP, 0.05f); rq.n = 0; }
     if (!(mask & 1u << L_GHOST)) hush(L_GHOST, 0.05f);
     mk = coef(500.0f * fm_exp2f((float)l->cut * 0.053f));                  /* 500 Hz .. 19 kHz */
@@ -689,26 +622,20 @@ void gr_render(float *out, uint32_t n)
     cf = tp * tp * 2.6f;
     dl = (float)l->level[L_DUST] / 100.0f;
     for (i = 0; i < n; i++) {
-        float in[2], d = 0.0f, e, mono = 1e-12f, y, a, fr, w, x;      /* never quite nothing: filters that fade below what a float holds are slow */
+        float in[2], d = 0.0f, tk_, e, mono = 1e-12f, y, a, fr, w, x;      /* never quite nothing: filters that fade below what a float holds are slow */
         int32_t ri;
         if (playing) {
             if (gap > 0) {
-                if (--gap == 0) { pos = 0; nstep = 0; nat = 0; ar.in = 0; ar.k = 0; }
+                if (--gap == 0) { pos = 0; nstep = 0; nat = 0; }
             } else {
                 while (nstep < p->steps && pos >= nat) {
                     fire(p, nstep++);
                     nat = nstep < p->steps ? step_at(p, nstep) : len;
                 }
                 if (rq.n && --rq.in <= 0) { rq.n--; rq.in = rq.per; cut_in(l, rq.sl, 0, rq.per, rq.up); }
-                if (l->arp && --ar.in <= 0) {
-                    int32_t per = spp * ARATE[l->arate % NRATE] / 12;
-                    ar.k = (pos + per / 2) / per;         /* the nearest beat of its grid */
-                    if (mask >> L_LOOP & 1u) arp_note(p, ar.k, pos);
-                    ar.in = ar_at(l, ar.k + 1) - pos;
-                    if (len - pos - ar.in < per / 2) ar.in = len;             /* the last one: the loop's start is next */
-                }
+                if (ticking && pos % (spp * 4) == 0) { tick.env = pos % (spp * 16) ? 0.35f : 0.6f; tick.ph = 0.0f; }
                 if (++pos >= len) {
-                    pos = 0; nstep = 0; nat = 0; ar.in = 0;
+                    pos = 0; nstep = 0; nat = 0;
                     if (part >= 0) {                      /* the export: the next part after a bar's silence */
                         if (++part > NLAY) { part = -1; playing = 0; shown_step = -1; }
                         gap = spp * 16;
@@ -717,16 +644,16 @@ void gr_render(float *out, uint32_t n)
                     }
                 }
             }
-        } else if (l->arp && ar.n) {                      /* stopped: the keys alone drive it */
-            if (--ar.in <= 0) { arp_note(p, ar.k, ar.t); ar.in = ar_at(l, ar.k + 1) - ar_at(l, ar.k); ar.k++; ar.t = (ar.t + ar.in) % (spp * p->steps); ar.up = 1; }
-        } else if (ar.up) { ar.up = 0; hush(L_LOOP, 0.05f + g_tail(l)); }
+        }
         for (k = 0; k < NLAY; k++)                        /* levels glide: a turned knob does not click */
             lev[k] += ((float)l->level[k] / 100.0f - lev[k]) * 0.002f;
         if (tape_stop) { speed -= 1.0f / (0.7f * GR_SR); if (speed < 0.0f) speed = 0.0f; }
         else if (speed < 1.0f) { speed += 1.0f / (0.12f * GR_SR); if (speed > 1.0f) speed = 1.0f; }
         a = playing && gap <= 0 ? 1.0f : 0.0f;
+        for (k = 0, x = 1.0f; k < NV; k++) if (V[k].on && V[k].live && V[k].lay == L_LOOP && !V[k].rel) x = 0.0f;
+        duck += (x - duck) * 0.004f;
         for (k = 0; k < NV; k++)
-            if (V[k].on) { mono += voice(&V[k], V[k].live ? speed : speed * trans) * lev[V[k].lay]; a = 1.0f; }
+            if (V[k].on) { mono += voice(&V[k], speed) * lev[V[k].lay] * (V[k].lay == L_LOOP && !V[k].live && !V[k].own ? duck : 1.0f); a = 1.0f; }
         F.act += (a - F.act) * 0.0006f;                   /* the noises come and go with the music */
         if (F.act < 0.0001f) F.act = 0.0f;
         if (tape_stop || speed < 1.0f) mono *= speed < 0.2f ? speed * 5.0f : 1.0f;
@@ -807,6 +734,7 @@ void gr_render(float *out, uint32_t n)
             F.sagto = F.sagto * 0.99992f + 1e-15f;
             F.sag += 0.0009f * (F.sagto - F.sag);
         }
+        if (tick.env > 0.001f) { tick.ph = wrap(tick.ph + 0.036f); tk_ = sn(tick.ph) * tick.env * 0.4f; tick.env *= 0.9985f; } else tk_ = 0.0f;
         for (k = 0; k < 2; k++) {
             y = in[k] + d;
             if (tp > 0.0f) {
@@ -818,7 +746,7 @@ void gr_render(float *out, uint32_t n)
                 a = tp * 5.0f; if (a > 1.0f) a = 1.0f;
                 y += (F.tlp[k][1] * (1.0f - F.sag) - y) * a;
             }
-            wow_b[F.ww][k] = soft(y * 1.08f);
+            wow_b[F.ww][k] = soft(y * 1.08f) + tk_;
         }
         F.wph = wrap(F.wph + wi);                         /* one unsteady motor for all the wows */
         F.fph = wrap(F.fph + wi * 17.0f);
@@ -848,7 +776,7 @@ void gr_panic(void)
 {
     int i;
     for (i = 0; i < NV; i++) V[i].on = 0;
-    playing = 0; part = -1; shown_step = -1; rq.n = 0; tape_stop = 0; speed = 1.0f; ar.n = 0; ar.up = 0;
+    playing = 0; part = -1; shown_step = -1; rq.n = 0; tape_stop = 0; speed = 1.0f; duck = 1.0f; held_pad = -1; tick.env = 0.0f;
 }
 void gr_init(void)
 {
@@ -885,10 +813,11 @@ void gr_load(uint32_t pct)               /* how busy the FM-1 is: near its limit
     else if (pct < 65u && nv < NV && ++calm > 40) { calm = 0; nv++; }
 }
 float gr_meter(int k) { return k < 3 ? mtr[k] : mlay[k - 3]; }
-int gr_arp_peek(const loop_t *l, int k, int *how)          /* the arpeggio's note k, in semitones, for the screen */
+int gr_near(int *late)
 {
-    int sl;
-    return arp_pick(l, pat[cur].at, k, 0, &sl, how);
+    int32_t s = playing && spp ? (pos + spp / 2) / spp % (len / spp) : -2;
+    *late = s & 1;
+    return s < 0 ? -1 : s / 2;
 }
-int gr_arp_at(void) { return playing || ar.up ? (int)ar.k : -1; }
-int gr_moved(void) { return ar.n ? ar.key[ar.n - 1] - 60 : 0; }
+void gr_click(int on) { ticking = (uint8_t)on; }
+int gr_pad(void) { return held_pad; }

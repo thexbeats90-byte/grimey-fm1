@@ -18,10 +18,15 @@ tap GLO
 wait 1500
 shot global.png
 tap ARP
-turn K1 -5
-turn K1 4
-wait 1500
-shot arp.png
+tap ARP
+key w5 down
+wait 500
+key w5 up
+key w2 down
+wait 600
+shot take.png
+key w2 up
+tap ARP
 tap SEQ
 wait 1500
 shot seq.png

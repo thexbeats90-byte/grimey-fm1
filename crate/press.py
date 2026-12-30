@@ -75,7 +75,8 @@ def tape(x, how):                                          # wow that returns in
 def master(x):
     env = np.sqrt(np.maximum(sosfilt(butter(1, 5, fs=SR, output="sos"), np.concatenate([x, x]) ** 2), 1e-9))[len(x):]
     x = x * (env / env.max() + .12) ** -.28                                # a little glue
-    return x / np.abs(x).max() * .93
+    x = x / np.abs(x).max(); g = min(2.2, .24 / np.sqrt(np.mean(x ** 2))) if np.sqrt(np.mean(x ** 2)) < .24 else 1          # all about as loud: the quiet ones into a soft limiter
+    x = x * g; a = np.abs(x); return np.sign(x) * np.where(a < .6, a, .6 + .33 * np.tanh((a - .6) / .33)) if g > 1 else x * .93
 def side(x, how, bpm, bars, har):                          # voices behind it, on its own chords, if picks.py asks
     if not how["choir"]: return x
     inst, top, g = how["choir"]; n = len(x); y = np.zeros(2 * n); h = n // len(har)
@@ -85,23 +86,25 @@ def side(x, how, bpm, bars, har):                          # voices behind it, o
             v = note(inst, m, h / SR * .96, .8, .09, .25, .05, 2) / 3 ** .5; e = min(len(y), k * h + len(v)); y[k * h:e] += v[: e - k * h]
     y = np.concatenate([y, y]); y = (y + .6 * fftconvolve(y, H)[: len(y)])[2 * n: 3 * n]; return x + y * g * np.sqrt(np.mean(x ** 2) / np.mean(y ** 2))
 def record(start, end, bars, how, har, raw):
-    x = dig.load(raw).mean(1); x = dig.chop(x, start, end, how["tune"]); n = int(round(len(x) / (2 * K.N))) * 2 * K.N
+    x = dig.load(raw).mean(1); x = dig.chop(x, start, end, how["tune"] + 100 * how["slow"]); n = int(round(len(x) / (2 * K.N))) * 2 * K.N
     x = np.interp(np.arange(n) * len(x) / n, np.arange(len(x) + 1), np.append(x, x[0]))          # whole frames
+    if how["back"]: x = x[::-1].copy()
+    if how["trem"]: x = x * (1 - .3 * (1 - np.cos(2 * np.pi * how["trem"] * np.arange(n) / n)))
+    if how["room"]: w = fftconvolve(np.concatenate([x, x]), H)[n:2 * n]; x = x + how["room"] * w * np.sqrt(np.mean(x ** 2) / np.mean(w ** 2))
     x = side(x, how, 0, bars, har); return master(tape(x, how)), 240 * bars * SR / n
 
 def job(k):                                                # a sound, analysed
     global rng
     if k < len(REC):
-        name, file, start, end, bars, har, tn, how = REC[k]; rng = np.random.default_rng(100 + sum(map(ord, name))); root = har[0][0]
+        name, file, start, end, bars, har, how = REC[k]; rng = np.random.default_rng(100 + sum(map(ord, name))); root = har[0][0]
         x, bpm = record(start, end, bars, how, har, glob.glob(sys.argv[2] + "/" + file + ".*")[0]); bpm = int(round(bpm))
         x = resample_poly(np.concatenate([x, x, x]), 1, 2)[len(x) // 2: len(x)]; x = x / np.abs(x).max() * .95
         pcs = [sum(1 << q for q in set(har[b // 2 % len(har)])) for b in range(8)]       # the harmony of each beat
-        one = x; x = np.tile(x, 4 // len(har))             # a bar goes round twice; it is kept once
         n = len(x) // 16; en = [float(np.sqrt(np.mean(x[i * n:i * n + n // 2] ** 2))) for i in range(16)]
         rise = [en[i] - .6 * float(np.sqrt(np.mean(x[(i * n - n // 2) % len(x):][: n // 2] ** 2))) for i in range(16)]
-        stab = [int(i) for i in np.argsort(rise if len(har) > 2 else rise[:8])[::-1][:4]]
+        stab = [int(i) for i in np.argsort(rise)[::-1][:4]]
         pk = np.array([np.sqrt(np.mean(c ** 2)) for c in np.array_split(x, 112)]); wave = np.clip(np.round(pk / pk.max() * 15), 1, 15).astype(int).tolist()
-        meta = [name, bpm, root, pcs, stab, wave, len(x), [l[0] for l in LEADS].index(tn)]; x = one
+        meta = [name, bpm, root, pcs, stab, wave, len(x), [i // 16 for i in dig.pads(x, OUT)]]
     else:
         name, inst, m, att, skip = LEADS[k - len(REC)]
         y = note(inst, m, 1.0, .9, att, .18, skip)[: int(1.36 * SR) // 1024 * 1024 - 1024]; y[-3000:] *= np.linspace(1, 0, 3000)
@@ -135,9 +138,9 @@ if __name__ == "__main__":
     blob += bytes(8 + (-len(blob)) % 4); f = open(sys.argv[3], "w"); J = lambda v: ", ".join(map(str, v))
     f.write("/* SPDX-License-Identifier: MPL-2.0 */\n/* made by crate/press.py: bars of public-domain recordings and a few instruments (crate/SOUNDS.md), at 22050 Hz in the codec of crate/codec.py.\n * In decimal: fm1-base looks for hardware addresses in hexadecimal, and sound is none. */\n")
     f.write("#pragma once\n#include <stdint.h>\n#define NREC %d\n#define NINST %d\n#define FN %d\n#define NBAND %d\n#define NCTX %d\n" % (nr, len(LEADS), K.N, K.NB, K.NC))
-    f.write("typedef struct { const char *name; uint32_t off, len; uint16_t idx, nf; uint8_t bpm, root, tone, stab[4]; uint16_t pcs[8]; uint8_t wave[56]; } rec_t;   /* tone: what the arpeggio plays, of INST; len: two bars, of which nf frames are kept (a bar that goes round); idx: its frames in FRAME; wave: 112 levels of 4 bits */\n")
+    f.write("typedef struct { const char *name; uint32_t off, len; uint16_t idx, nf; uint8_t bpm, root, stab[4]; uint16_t pcs[8], pad[16]; uint8_t wave[56]; } rec_t;   /* pad: where its sixteen chops start, in 16 samples; len: two bars, of which nf frames are kept (a bar that goes round); idx: its frames in FRAME; wave: 112 levels of 4 bits */\n")
     f.write("enum { " + ", ".join("R_" + r[0].replace(" ", "_") for r in REC) + " };\nstatic const rec_t REC[NREC] = {\n")
-    for (n, bpm, root, pcs, stab, wv, l, tn), o, i, _ in rows[:nr]: f.write('    {"%s", %d, %d, %d, %d, %d, %d, %d, {%s}, {%s},\n     {%s}},\n' % (n, o, l, i, _ // K.N, bpm, root, tn, J(stab), J(pcs), J(a | b << 4 for a, b in zip(wv[::2], wv[1::2]))))
+    for (n, bpm, root, pcs, stab, wv, l, pd), o, i, _ in rows[:nr]: f.write('    {"%s", %d, %d, %d, %d, %d, %d, {%s}, {%s},\n     {%s},\n     {%s}},\n' % (n, o, l, i, _ // K.N, bpm, root, J(stab), J(pcs), J(pd), J(a | b << 4 for a, b in zip(wv[::2], wv[1::2]))))
     f.write("};\ntypedef struct { const char *name; uint32_t off, len; uint16_t idx; uint8_t note; } inst_t;\nstatic const inst_t INST[NINST] = {\n" + "".join('    {"%s", %d, %d, %d, %d},\n' % (m[0], o, l, i, m[1]) for m, o, i, l in rows[nr:]) + "};\n")
     f.write("static const uint16_t BANDS[NBAND + 1] = {%s};\nstatic const uint8_t CTXQ[%d] = {%s};\n" % (J(K.BAND), len(K.CTX), J(K.CTX)))
     f.write("static const uint16_t STEPC[33] = {%s};\nstatic const uint16_t LINEC[NCTX][17] = {\n%s};\n" % (J([0] + np.cumsum(ts).tolist()), "".join("    {%s},\n" % J([0] + np.cumsum(t).tolist()) for t in tc)))

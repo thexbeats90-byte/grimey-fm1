@@ -15,26 +15,25 @@ enum { GH_REVERSE, GH_OCTAVE, GH_FREEZE, GH_ECHO, NGHOST };
 enum { DU_VINYL, DU_TAPE, DU_RAIN, NDUST };
 enum { PL_FWD, PL_REV, PL_OFF, PL_ON };  /* a slot: a slice, it backwards, silence, or the slice before goes on */
 
-enum { AR_OFF, AR_UP, AR_DOWN, AR_BOTH, AR_RANDOM, NARP };
-#define NRATE 6                          /* the arpeggio's: 1/4 1/8 1/8T 1/16 1/16T 1/32 */
 #define NDIV 5                           /* the tremolo's: 1/2 1/4 1/8 1/8T 1/16 */
 #define NTIME 4                          /* the echo's: 1/16 1/8T 1/8 1/8 dotted */
-#define L_PAD NLAY                       /* gr_live: a slice as it is */
+#define R_FIRST R_CANTINA                /* the record it starts with, the very first time */
+#define PAD(slice, rev, oct) (((oct) + 1) << 5 | (rev) << 4 | (slice))         /* gr_live: a chop, backwards or not, its octave 0..4, 2 = as it is */
 
 /* everything that makes a loop: small, so it is what a memory saves */
 typedef struct {
-    uint32_t gseed, seed[NLAY], aseed;
+    uint32_t gseed, seed[NLAY];
     uint8_t style, bars, bpm, swing;     /* swing 50..66 % */
     uint8_t rec, pitch;                  /* the record; 0..24, 12 = as pressed */
     uint8_t timb[NLAY], level[NLAY], mute, lock;
-    /* the knobs, 0..100, in a row from cut to arnd (GR_NKNOB of them) */
+    /* the knobs, 0..100, in a row from cut to tune (GR_NKNOB of them) */
     uint8_t cut, vinyl, room, dist, tape, echo, locut, trem, wow, flutter, low, mid, high, width, attack, length, release;
-    uint8_t chop, repeat, reverse, holes, tune, arnd;
+    uint8_t chop, repeat, reverse, holes, tune;
     uint8_t start, flip;                 /* the first slice; every other bar at another pitch, 0..24, 12 = not */
-    uint8_t etime, trate, arp, arate, arange;
-    uint8_t ed[NSLOTS];                  /* the player's own slots: slice | PL_x << 4 | repeats (0 1, 1 2, 2 4) << 6; 0xFF = made by the seed */
+    uint8_t etime, trate, shot;   /* shot: a key plays its chop to the end, held or not */
+    uint8_t ed[NSLOTS];                  /* the player's own slots: slice | PL_x << 4 | repeats (0 1, 1 2, 2 4; 3 = once, a sixteenth late) << 6; 0xFF = made by the seed */
 } loop_t;
-#define GR_NKNOB 23
+#define GR_NKNOB 22
 
 void gr_init(void);
 void gr_defaults(loop_t *l);
@@ -43,7 +42,6 @@ int gr_ntimb(int lay);
 int gr_natural_bpm(const loop_t *l);     /* the tempo the record has at this pitch */
 void gr_new(loop_t *l, uint32_t seed, int new_style_sound);   /* every layer that is not locked */
 void gr_new_layer(loop_t *l, int lay, uint32_t seed);
-void gr_new_arp(loop_t *l, uint32_t seed);    /* another arpeggio, and on */
 uint8_t gr_slot(const loop_t *l, int slot);   /* a slot as it plays, coded as ed */
 int gr_set(const loop_t *l, int restart);   /* main loop: hand a loop over; 0 = the last one is not taken yet */
 void gr_play(int on);
@@ -52,14 +50,14 @@ int gr_playing(void);
 int gr_export_part(void);                /* -1 none, 0 full, 1.. layer + 1 */
 int gr_step(void);                       /* 0..63, -1 stopped */
 int gr_note_at(int lay, int step);       /* 1: the layer starts something there */
-/* the keys: a MIDI note, 60 = the sample as it is. On L_LOOP with the loop running they move all of it while held.
- * L_PAD: slice | backwards << 4; L_DUST stops the tape */
+/* the keys: L_LOOP, L_GHOST and L_STAB take a PAD, and while a chop of L_LOOP is held the loop is silent behind it; L_LEAD
+ * a MIDI note; L_DUST stops the tape */
 void gr_live(int lay, int note, int vel);
 void gr_live_irq(int lay, int note, int vel);
 void gr_load(uint32_t pct);              /* main loop, now and then: the audio's share of the time */
 float gr_meter(int k);                   /* 0..2 the low, mid and high bands, 3.. the layers: 0..1 or so */
-int gr_arp_peek(const loop_t *l, int k, int *how);
-int gr_arp_at(void);                     /* the note it is at, -1 none */
-int gr_moved(void);                      /* semitones, the key held on the loop */
+int gr_near(int *late);                  /* the slot nearest to now, and whether its second sixteenth is; -1 stopped */
+void gr_click(int on);                   /* a tick at every beat, to play in time with */
+int gr_pad(void);                        /* the chop held last, with its 16 for backwards; -1 none */
 void gr_panic(void);
 void gr_render(float *lr, uint32_t n);   /* stereo, within -1..1 */

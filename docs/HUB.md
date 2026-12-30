@@ -20,7 +20,7 @@ Haz antes la copia de [INSTALAR.md](INSTALAR.md). Apunta qué firmware y qué ve
 - [ ] Instalar GRIMEY desde el firmware oficial V15.
 - [ ] Instalarlo desde otro firmware.
 - [ ] Desde GRIMEY, instalar otro firmware, y que arranque.
-- [ ] Todas las páginas, los efectos y el arpegio a 1/32 con cuatro notas, sin cortes ni cuelgues.
+- [ ] Todas las páginas, los efectos, los trozos en las teclas y una toma en TAKE, sin cortes ni cuelgues.
 - [ ] Guardar, apagar, encender: sigue ahí.
 
 ## Publicar y enviar

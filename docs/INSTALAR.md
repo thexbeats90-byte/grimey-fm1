@@ -31,5 +31,5 @@ Después cierra M-Flasher, desenchufa el FM-1, apágalo y enciéndelo. Comprueba
 | Quieres el firmware oficial | En la página de instalación, «Back to the stock firmware» |
 
 ## Qué probar después
-PLAY, HOME varias veces, las teclas, FX con los cuatro knobs, ARP a 1/32 con cuatro notas, y SAVE. Apaga, enciende y mira si lo guardado sigue ahí.
+PLAY, HOME varias veces, las teclas, FX con los cuatro knobs, una toma en TAKE (botón ARP), y SAVE. Apaga, enciende y mira si lo guardado sigue ahí.
 Si se cuelga, **no lo apagues**: abre la página de instalación, «Report a problem», «Read the crash report», y copia el texto.

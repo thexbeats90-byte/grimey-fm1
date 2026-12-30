@@ -28,10 +28,11 @@ canción con voz y orquesta ([*Superstar*, de los Carpenters](https://www.whosam
 ## Lo que decidimos a partir de ahí
 
 - **Grabaciones, no notas sueltas.** Todos esos samples son conjuntos enteros sonando a la vez en una sala, muchos con voz. Un instrumento tocado nota a nota
-  no llega ahí. Desde la beta 8 los discos son compases de grabaciones reales: sopranos, cantantes, cuartetos, orquestas y arpa.
+  no llega ahí. Desde la beta 8 los discos son compases de grabaciones reales: y desde la 10, cada uno de un mundo distinto: Gardel, un coro de 1922, órgano, duduk, koto, guitarra, chelo, saxo, orquesta.
 - **Solo el sample.** Al empezar no hay nada encima: las demás capas esperan silenciadas.
-- **Armonía.** Compases que se quedan en acordes menores, disminuidos o semidisminuidos. Cada disco lleva escrita la suya: el arpegio y el solista solo usan esas notas.
-- **Compases que dan la vuelta.** `dig.py` busca los que empiezan en un ataque, se mueven a pulso y acaban donde empiezan. Los eligió un programa, no un oído.
+- **Armonía.** Sobre todo compases en acordes menores, disminuidos o semidisminuidos. Cada disco lleva escrita la suya: el solista solo usa esas notas.
+- **Pocas notas.** `dig.py` castiga los compases llenos, y diez de los veinte discos se frenan de 3 a 7 semitonos antes de cortarlos. Media: 1,4 notas por segundo, frente a 1,9 en la beta 9.
+- **Compases que dan la vuelta.** `dig.py` busca los que empiezan en un ataque, dejan sitio y acaban donde empiezan. Los eligió un programa, no un oído.
 - **Espacio para ti.** Sin batería y con los graves recortados: el bajo y el ritmo los pones en la SP.
 - **La suciedad es un mando, no un defecto.** El audio va a 22 kHz con un códec propio que deja su ruido más o menos a la altura de lo que
   el oído tapa (0 dB de media según nuestro modelo, +3 en lo peor). Lo sucio lo añades tú con VINYL, DISTORT y CASSETTE.

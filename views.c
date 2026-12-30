@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* grimey-fm1's other pictures: each page has its own, drawn over a brick wall in the same fat pixels, and what a knob
  * does shows right above it: four columns of 30, a knob each. */
-enum { PG_HOME, PG_FX, PG_FX2, PG_ENV, PG_MIX, PG_AMP, PG_LFO, PG_GLO, PG_ARP, PG_SEQ, PG_CHOP, PG_EDIT, PG_SAVE, NPAGE };
+enum { PG_HOME, PG_FX, PG_FX2, PG_ENV, PG_MIX, PG_AMP, PG_LFO, PG_GLO, PG_TAKE, PG_SEQ, PG_CHOP, PG_EDIT, PG_SAVE, NPAGE };
 static const uint16_t ACC[NPAGE] = {RGB(224, 92, 48), RGB(224, 92, 48), RGB(224, 92, 48), RGB(88, 178, 152), RGB(88, 178, 152), RGB(88, 178, 152),
     RGB(170, 128, 214), RGB(238, 178, 72), RGB(142, 188, 92), RGB(228, 120, 60), RGB(228, 120, 60), RGB(98, 164, 214), RGB(222, 116, 128)};
 static const uint16_t WALL[NPAGE][2] = {{0, 0}, {RGB(92, 58, 56), RGB(70, 44, 46)}, {RGB(92, 58, 56), RGB(70, 44, 46)}, {RGB(56, 76, 76), RGB(42, 58, 62)},
@@ -160,26 +160,9 @@ static void v_glo(const loop_t *l, int step)              /* a metronome, a lamp
       for (i = 0; i < 14; i++) for (y = -i / 2 - 3; y <= i / 2 + 3; y++) if ((i + y + 64) % 2 == 0) dot(px, X + y, Y + 9 + i, V_LAMP); }
     pb(64, 6, 23, 55, V_BODY); pb(66, 8, 19, 51, V_DARK);                                           /* the lift: the pitch */
     for (i = 0; i < 5; i++) pb(66, 10 + i * 12, 3, 1, i == 2 ? V_PALE : V_DIM);
-    y = 52 - (l->pitch + gr_moved()) * 2; if (y < 8) y = 8; if (y > 52) y = 52;
+    y = 52 - l->pitch * 2; if (y < 8) y = 8; if (y > 52) y = 52;
     ln(75, 8, 75, y, V_DIM); pb(70, y, 12, 8, V_ACC); pb(72, y + 2, 3, 5, V_LAMP); pb(77, y + 2, 3, 5, V_LAMP);
     for (i = 0; i < 4; i++) { int f = i < l->bars, w = step >= 0 && step / 16 == i; pb(94, 50 - i * 13, 22, 11, f ? (w ? V_PALE : V_ACC) : V_BODY); pb(94, 60 - i * 13, 22, 1, V_DARK); }
-}
-static void v_arp(const loop_t *l)                        /* crows on the wires: the notes to come, the one that sounds flaps */
-{
-    int at = gr_arp_at(), base = at < 0 ? 0 : at / 8 * 8, i, how, on = l->arp != AR_OFF;
-    pb(4, 4, 2, 57, V_BODY); pb(114, 4, 2, 57, V_BODY); pb(1, 7, 8, 1, V_BODY); pb(111, 7, 8, 1, V_BODY);
-    for (i = 0; i < 6; i++) { int x; for (x = 5; x < 115; x++) dot(px, x, 12 + i * 9 + x * (119 - x) / 1400, V_DARK); }
-    for (i = 0; i < 8; i++) {
-        int x = 14 + i * 13, n = gr_arp_peek(l, base + i, &how), y = 45 - n * 5 / 4, now = on && at == base + i, j, k;
-        if (y < 13) y = 13;
-        if (y > 60) y = 60;
-        if (!how) { pb(x - 1, 40, 3, 1, V_DIM); continue; }
-        for (j = 0; j < CH_; j++)
-            for (k = 0; k < CW; k++) {
-                char c = CROW[now ? 2 : 0][j][k];
-                if (c != '.') dot(px, how == 2 ? x + 7 - k : x - 7 + k, y - CH_ + j + 1, c == 'b' ? V_LAMP : c == 'e' ? V_PALE : c == 'h' ? (now ? V_PALE : V_DIM) : !on ? V_BODY : now ? V_ACC : V_DARK);
-            }
-    }
 }
 static int wave_of(int rec, int i) { i = (i % 112 + 112) % 112; return REC[rec].wave[i / 2] >> (i & 1) * 4 & 15; }
 static void v_seq(const loop_t *l, int step, int cur_, int edit)      /* every slot with the piece of the record it plays */
@@ -197,6 +180,21 @@ static void v_seq(const loop_t *l, int step, int cur_, int edit)      /* every s
             pb(x + j, y + 12 - h, 1, 2 * h + 1, m == PL_REV ? V_RED : now ? V_PALE : m == PL_ON ? V_DIM : V_ACC);
         }
         if (edit && s == cur_) { pb(x - 1, y - 2, 16, 1, V_LAMP); pb(x - 1, y + 25, 16, 1, V_LAMP); pb(x - 1, y - 2, 1, 28, V_LAMP); pb(x + 14, y - 2, 1, 28, V_LAMP); }
+    }
+}
+static void v_take(const loop_t *l, int step)            /* sixteen pads, each with its chop; the tape of the take runs under them */
+{
+    int i, j, n = l->bars * 8, now = step < 0 ? -1 : step / 2, c = now < 0 ? PL_OFF << 4 : gr_slot(l, now), p = gr_pad();
+    if (p < 0 && (c >> 4 & 3) != PL_OFF) p = (c & 15) | ((c >> 4 & 3) == PL_REV) << 4;
+    pb(1, 3, 118, 48, V_EDGE); pb(1, 3, 118, 1, V_DIM);
+    for (i = 0; i < 16; i++) {
+        int x = 4 + i % 8 * 14 + (i % 8 > 3 ? 2 : 0), y = 7 + i / 8 * 22, on = (p & 15) == i && p >= 0;
+        pb(x, y, 12, 19, V_DARK); pb(x, y, 12, 17, on ? (p >> 4 ? V_RED : V_ACC) : V_BODY); pb(x, y, 12, 1, on ? V_PALE : V_DIM);
+        for (j = 0; j < 10; j++) { int h = wave_of(l->rec, i * 7 + j * 7 / 10) * 6 / 15; pb(x + 1 + j, y + 9 - h, 1, 2 * h + 1, on ? V_PALE : V_DARK); }
+    }
+    for (i = 0; i < n; i++) {                             /* the take */
+        int w = n > 16 ? 3 : n > 8 ? 6 : 12, x = 8 + i * (w + (n > 16 ? 0 : 1)), k = gr_slot(l, i), m = k >> 4 & 3;
+        pb(x, 54, n > 16 ? 2 : w, 6, i == now ? V_PALE : m == PL_OFF ? V_EDGE : m == PL_ON ? V_DIM : m == PL_REV ? V_RED : V_ACC);
     }
 }
 static void v_edit(const loop_t *l, int step)             /* the whole record, where it starts, where the needle is */
@@ -237,7 +235,7 @@ static void view_draw(int page, const loop_t *l, int step, int cur_, const loop_
     case PG_AMP: v_amp(l); break;
     case PG_LFO: v_lfo(l, on); break;
     case PG_GLO: v_glo(l, step); break;
-    case PG_ARP: v_arp(l); break;
+    case PG_TAKE: v_take(l, step); break;
     case PG_SEQ: v_seq(l, step, cur_, 1); break;
     case PG_CHOP: v_seq(l, step, cur_, 0); break;
     case PG_EDIT: v_edit(l, step); break;
