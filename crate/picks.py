@@ -12,28 +12,28 @@ def rec(name, file, start, end, har, tune=0, **how):
     h = [[(q - how["slow"]) % 12 for q in chord(c)] for c in har]
     return name, file, start, end, len(har) // 2, h[::-1] if how["back"] else h, how
 REC = [
- # QUEENS: one instrument, close
- rec("SPANISH KEY", "granvals", 153.14, 156.90, "Bm Bm G#hd G#dim", 16, slow=5, room=.35, hi=6500),
- rec("VIGIL", "kolnidrei", 355.40, 361.09, "Bm Bm F#m C#hd", 10, hi=5200),
- rec("SAX MAN", "sax", 9.31, 12.93, "DM Gm7 Gm FD7", 4, slow=5, room=.7, hi=4600),
- rec("BLACK GLOVES", "anitra", 142.66, 148.07, "Ddim G#dim Ddim Fhd", 16),
- rec("STASH", "mend6", 406.00, 411.04, "Chd A#m7 A#m7 A#m", 20, hi=3600, drive=2.2),
- # BUFFALO: voices
- rec("CANTINA", "ayayay", 76.44, 80.64, "G#m7 C#m7 F#m7 G#m7", -14, slow=3, hi=3800, lo=220),
- rec("LOUNGE", "america", 49.13, 55.94, "Gm7 Gm7 F#m7 Cm7", 12, hi=7000),
- rec("CHURCH", "liftev", 134.68, 139.60, "Gm7 Gm7 Fhd Fm7", -4, slow=3, room=.5),
- rec("REVIVAL", "grace22", 62.35, 66.59, "Gm7 Gm Gm7 Chd", 28, slow=7, room=.8, hi=2200, lo=200),
- rec("ALONE", "hobbs", 48.72, 53.10, "FM Cm Dm7 Dm7", 0, slow=5, room=.9, hi=5600),
- # LOOP: big rooms
- rec("PENTHOUSE", "sacree", 232.78, 237.08, "Gm Edim Gm Am", 8, slow=3),
- rec("WIDOW", "aase", 55.36, 60.42, "F#m F#m G#hd G#hd", 8, hi=4200),
- rec("OPERA", "rusalka", 349.07, 354.22, "F#dim Ahd D#dim D#dim", 6),
- rec("COURTROOM", "brahms4", 605.07, 609.87, "Bm7 G#hd G#hd G#dim", 14, trem=8, hi=5600),
- rec("HYMN", "suk", 322.27, 327.52, "Am Adim BD7 Dm", 22, back=1, room=.5),
- # BRUTAL: from far away
- rec("DESERT", "duduk", 117.47, 122.21, "F#m F#m F#m D#dim", 28, slow=3, room=.4),
- rec("GARDEN", "koto", 16.23, 20.71, "FD7 Cm7 Cdim Fm7", -10, slow=5, room=.3),
- rec("KINGPIN", "vltava", 468.07, 473.76, "D#m D#m D#m D#m", 14),
- rec("BACK ROOM", "entrerriano", 95.53, 99.52, "G#m7 Fhd A#m G#m7", -6, slow=5, hi=3000, lo=260, drive=2.4),
- rec("ORGAN", "toccata", 113.27, 119.51, "A#dim A#dim Ehd Gdim", -6, hi=6000),
+ # QUEENS: Havoc and The Alchemist: slowed-down piano, vibes, a guitar in the dark
+ rec("STAIRWELL", "doxentzsigmondmellowpiano64", 86.65, 91.32, "D#m7 D#m7 Chd Cdim", 0, slow=2, room=.35, hi=5200, drive=2),
+ rec("THE BRIDGE", "backbaylounge41", 73.50, 79.33, "Am7 Fhd G#hd C#hd", -2, slow=2, room=.35, hi=5600, drive=2),
+ rec("NIGHT SHIFT", "nightinvenice10", 36.63, 40.55, "Dm7 Gm Am GM", 0, slow=3, room=.4, hi=6000, drive=1.8),
+ rec("NUMBERS", "lobbytime0", 23.95, 28.11, "Bm Cm F#hd F#hd", 8, slow=2, room=.45, hi=6000, drive=1.8),
+ rec("SNAKE EYES", "satiateonlystrings74", 97.51, 102.30, "D#dim D#dim D#dim D#m", -2, slow=3, room=.2, hi=5600, drive=1.8),
+ # BUFFALO: Daringer: soul jazz: a sax, brass, a Hammond, voices off old records
+ rec("LATE SHOW", "onholdforyou19", 45.94, 50.21, "Am Em7 Em7 Dm", 0, slow=1, room=.45, hi=5200, drive=2),
+ rec("FUNERAL", "funeralmarchforbrass47", 63.19, 67.27, "Gm Fm7 Cm FM", 0, slow=2, room=.35, hi=4600, drive=1.8),
+ rec("GREASE", "leopardprintelevator9", 49.23, 52.83, "Am7 Am Dm7 Dm7", 0, slow=3, room=.35, hi=5000, drive=2.4),
+ rec("CHURCH", "liftev", 134.68, 139.60, "Gm7 Gm7 Fhd Fm7", -4, slow=1, room=.5),
+ rec("CHOIR LOFT", "america", 49.13, 55.94, "Gm7 Gm7 F#m7 Cm7", 12, hi=7000),
+ # LOOP: library music: crime films and hotel lounges, left alone
+ rec("DETECTIVE", "spygroove40", 62.08, 66.03, "D#m7 D#m D#m Cdim", 2, slow=3, room=.4, hi=5600, drive=1.9),
+ rec("MIDNIGHT", "nightvigil40", 75.46, 79.89, "Am7 Am7 Ahd Cm", 2, slow=1, room=.2, hi=6000, drive=1.6),
+ rec("PARIS", "asifigure20", 46.53, 51.08, "Bm7 Em7 Em Em", 2, slow=2, room=.4, hi=5600, drive=1.8, trem=16),
+ rec("HOTEL", "latenightradio30", 62.03, 66.90, "Em Am Am Am", 2, slow=1, room=.5, hi=5600, drive=1.8),
+ rec("SUNDAY", "studyandrelax34", 61.71, 66.77, "Am Bm7 Em7 Bdim", 2, slow=2, room=.35, hi=5400, drive=2),
+ # BRUTAL: prog and soundtracks: an organ, a violin, a flute, low brass, an acoustic guitar
+ rec("CATHEDRAL", "tybedourtybedoursongmoon006238", 60.22, 65.32, "Ehd Dm7 Dm7 Am7", -22, slow=2, room=.3, hi=5200, drive=2),
+ rec("COLD WAR", "trioforpianoviolinandviola15", 15.63, 19.67, "Fm Dhd GM Cm", 0, slow=3, room=.5, hi=5000, drive=1.9),
+ rec("SMOKE", "leopardprintelevator57", 96.93, 101.27, "Bhd Em7 Am Am", 0, slow=2, room=.45, hi=5400, drive=1.8),
+ rec("KNUCKLES", "privateeye26", 26.26, 29.93, "Dm7 Am7 Am7 DM", 2, slow=3, room=.35, hi=5000, drive=2.1),
+ rec("THE WOODS", "midnighttale2", 21.43, 26.80, "Em7 Em Em7 Am", 4, slow=1, room=.35, hi=5200, drive=1.8),
 ]

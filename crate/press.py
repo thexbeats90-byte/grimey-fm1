@@ -136,7 +136,7 @@ if __name__ == "__main__":
         assert o < 65536; blob += b"".join(fr)
         print("%-12s %5.2f s %6d B %4.1f kbps  noise %+.0f dB to the mask, worst %+.0f" % (meta[0], len(x) / OUT, o, o * 8 / (len(x) / OUT) / 1000, *r))
     blob += bytes(8 + (-len(blob)) % 4); f = open(sys.argv[3], "w"); J = lambda v: ", ".join(map(str, v))
-    f.write("/* SPDX-License-Identifier: MPL-2.0 */\n/* made by crate/press.py: bars of public-domain recordings and a few instruments (crate/SOUNDS.md), at 22050 Hz in the codec of crate/codec.py.\n * In decimal: fm1-base looks for hardware addresses in hexadecimal, and sound is none. */\n")
+    f.write("/* SPDX-License-Identifier: MPL-2.0 */\n/* made by crate/press.py: bars of recordings and a few instruments (crate/SOUNDS.md), at 22050 Hz in the codec of crate/codec.py.\n * In decimal: fm1-base looks for hardware addresses in hexadecimal, and sound is none. */\n")
     f.write("#pragma once\n#include <stdint.h>\n#define NREC %d\n#define NINST %d\n#define FN %d\n#define NBAND %d\n#define NCTX %d\n" % (nr, len(LEADS), K.N, K.NB, K.NC))
     f.write("typedef struct { const char *name; uint32_t off, len; uint16_t idx, nf; uint8_t bpm, root, stab[4]; uint16_t pcs[8], pad[16]; uint8_t wave[56]; } rec_t;   /* pad: where its sixteen chops start, in 16 samples; len: two bars, of which nf frames are kept (a bar that goes round); idx: its frames in FRAME; wave: 112 levels of 4 bits */\n")
     f.write("enum { " + ", ".join("R_" + r[0].replace(" ", "_") for r in REC) + " };\nstatic const rec_t REC[NREC] = {\n")

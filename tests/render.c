@@ -74,7 +74,7 @@ static int keys(void)                     /* the keyboard: 16 chops and 11 of th
                 gr_live(L_LOOP, pad, 100); half_s(t[k]); gr_live(L_LOOP, pad, 0);
                 for (j = 0; j < 44100; j++) p += (double)t[k][j] * t[k][j];
                 p = 10 * log10(p / 44100 + 1e-12); if (p < low) low = p;
-                for (j = 0; j < k; j++) { double d = keydiff(j, k, t); if (d < worst[m]) worst[m] = d; }
+                for (j = 0; j < k; j++) { double d = keydiff(j, k, t); if (d < worst[m]) worst[m] = d; if (d < -5) printf("     alike: %s, keys %d and %d, %.1f dB\n", REC[r].name, j + 1, k + 1, d); }
             }
         }
     }

@@ -17,7 +17,7 @@ enum { PL_FWD, PL_REV, PL_OFF, PL_ON };  /* a slot: a slice, it backwards, silen
 
 #define NDIV 5                           /* the tremolo's: 1/2 1/4 1/8 1/8T 1/16 */
 #define NTIME 4                          /* the echo's: 1/16 1/8T 1/8 1/8 dotted */
-#define R_FIRST R_CANTINA                /* the record it starts with, the very first time */
+#define R_FIRST R_LATE_SHOW              /* the record it starts with, the very first time */
 #define PAD(slice, rev, oct) (((oct) + 1) << 5 | (rev) << 4 | (slice))         /* gr_live: a chop, backwards or not, its octave 0..4, 2 = as it is */
 
 /* everything that makes a loop: small, so it is what a memory saves */

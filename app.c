@@ -5,7 +5,7 @@
 #include "scene.c"
 #include "views.c"
 
-#define SET_MAGIC 0x47524D39u            /* "GRM9" */
+#define SET_MAGIC 0x47524D41u            /* "GRMA" */
 #define NSLOT 32                         /* two banks of 16 */
 #define NHIST 16
 typedef struct {

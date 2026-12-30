@@ -1,35 +1,38 @@
 # De dónde sale cada sonido
 
 ## Los discos
-Son compases de grabaciones reales: en dominio público, CC0 o CC BY, según la página de cada una, vista el 30 de diciembre de 2026.
-Entre paréntesis, dónde empieza el corte. Todos están modificados (abajo, en Cambios).
+Son compases de grabaciones de otros, libres de usar, vistas el 30 de diciembre de 2026. **Ninguna es un sample que haya usado un productor conocido**: esos tienen dueño y no
+se pueden repartir. Se eligieron por parecerse a ellos (docs/ANALISIS.md). Entre paréntesis, dónde empieza el corte. Todos están modificados (abajo, en Cambios).
+Los enlaces de GitHub son copias de otros usuarios, que es de donde se bajaron; la licencia es la que indican esas copias.
 
-| Obra | Tocan | Licencia | Disco |
+| Obra | De | Licencia | Disco |
 | --- | --- | --- | --- |
-| [Tárrega, *Gran Vals*: guitarra](https://commons.wikimedia.org/wiki/File:Francisco_T%C3%A1rrega_-_Gran_Vals.ogg) | Joni Ikäläinen | CC0 1.0 | SPANISH KEY (2:33.14) |
-| [Bruch, *Kol Nidrei*: chelo y orquesta](https://commons.wikimedia.org/wiki/File:Kol_Nidrei_-_Chamber_Orchestra_-_United_States_Marine_Band.opus) | United States Marine Chamber Orchestra, 2013 | Dominio público | VIGIL (5:55.40) |
-| [Saxo tenor](https://commons.wikimedia.org/wiki/File:Jazz-Sax.ogg) | Serolillo | **CC BY 2.5** | SAX MAN (0:09.31) |
-| [Grieg, *Peer Gynt*: Danza de Anitra](https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_III._Anitra%27s_Dance_%28Musopen_Symphony%29.flac) | Musopen Symphony | Dominio público | BLACK GLOVES (2:22.66) |
-| [Mendelssohn, Cuarteto n.º 6, III](https://commons.wikimedia.org/wiki/File:Mendelssohn_-_String_Quartet_No._6_in_F_minor,_Op._80_-_III._Adagio_%28Musopen_String_Quartet%29.flac) | Musopen String Quartet | Dominio público | STASH (6:46.00) |
-| [Pérez Freire, *Ay, ay, ay*](https://commons.wikimedia.org/wiki/File:Carlos_Gardel-Ay,_ay,_ay_%281919%29.ogg) | Carlos Gardel y José Razzano, 1919 | Dominio público | CANTINA (1:16.44) |
-| [Ward, *America the Beautiful*: voz masculina](https://commons.wikimedia.org/wiki/File:America_the_Beautiful_%28male_vocalist%29_-_United_States_Navy_Band.opus) | United States Navy Band | Dominio público | LOUNGE (0:49.13) |
-| [J. R. Johnson, *Lift Every Voice and Sing*: voces](https://commons.wikimedia.org/wiki/File:Lift_Every_Voice_and_Sing_-_United_States_Navy_Band.opus) | United States Navy Band | Dominio público | CHURCH (2:14.68) |
-| [*Amazing Grace*](https://commons.wikimedia.org/wiki/File:Amazing_grace_1922.ogg) | Original Sacred Harp Choir, 1922 | Dominio público | REVIVAL (1:02.35) |
-| [*Let's Go Fishin'*](https://github.com/librosa/data) | Karissa Hobbs | **CC BY 3.0** | ALONE (0:48.72) |
-| [Debussy, *Danse sacrée*: arpa y cuerdas](https://commons.wikimedia.org/wiki/File:Danse_Sacr%C3%A9e.ogg) | United States Marine Chamber Orchestra; arpa, Karen Grimsey | Dominio público | PENTHOUSE (3:52.78) |
-| [Grieg, *Peer Gynt*: Muerte de Åse](https://commons.wikimedia.org/wiki/File:Grieg_-_Peer_Gynt_Suite_No._1,_Op._46_-_II._The_Death_of_Aase_%28Musopen_Symphony%29.flac) | Musopen Symphony | Dominio público | WIDOW (0:55.36) |
-| [Dvořák, *Canción a la luna* (Rusalka)](https://commons.wikimedia.org/wiki/File:%22Song_to_the_Moon%22_from_Dvo%C5%99%C3%A1k%27s_Rusalka_-_United_States_Navy_Band.ogg) | United States Navy Band | Dominio público | OPERA (5:49.07) |
-| [Brahms, Sinfonía n.º 4, II](https://commons.wikimedia.org/wiki/File:Brahms_-_Symphony_No._4_in_E_minor,_Op._98_-_II._Andante_moderato_%28Musopen_Symphony%29.flac) | Musopen Symphony | Dominio público | COURTROOM (10:05.07) |
-| [Suk, *Meditación sobre el coral de San Wenceslao*](https://commons.wikimedia.org/wiki/File:Suk_-_Meditation_on_the_Old_Czech_Chorale_Saint_Wenceslas,_Op._35a_%28Musopen_String_Quartet%29.flac) | Musopen String Quartet | Dominio público | HYMN (5:22.27) |
-| [*duduk-improvisation2*](https://commons.wikimedia.org/wiki/File:SERGO.TEL_-_April_-_duduk-improvisation2.ogg) | SERGO.TEL | **CC BY 3.0** | DESERT (1:57.47) |
-| [Koto](https://commons.wikimedia.org/wiki/File:Koto_performance.ogg) | Torsodog | **CC BY 3.0** | GARDEN (0:16.23) |
-| [Smetana, *Vltava*](https://commons.wikimedia.org/wiki/File:Smetana_-_M%C3%A1_Vlast_-_Vltava_%28Musopen_Symphony%29.flac) | Musopen Symphony | Dominio público | KINGPIN (7:48.07) |
-| [Mendizábal, *El entrerriano*](https://commons.wikimedia.org/wiki/File:ElEnterriano-TanoGenaro%281913%29.ogg) | Quinteto Criollo Tano Genaro, 1913 | Dominio público | BACK ROOM (1:35.53) |
-| [Bach, *Toccata y fuga en re menor*: órgano](https://commons.wikimedia.org/wiki/File:Kevin_MacLeod_-_J_S_Bach_Toccata_and_Fugue_in_D_Minor.ogg) | Kevin MacLeod (incompetech.com) | **CC BY 3.0** | ORGAN (1:53.27) |
+| [*Mellow Piano*](https://github.com/zuizui46/gbm/blob/main/music/ccmixter/doxent-zsigmond-mellow-piano.mp3) | Doxent Zsigmond ([ccMixter](https://ccmixter.org/files/doxent/39616)) | **CC BY 3.0** | STAIRWELL (1:26.65) |
+| [*Backbay Lounge*](https://github.com/ivjames/lucky-felt/blob/HEAD/public/audio/backbay-lounge.m4a) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | THE BRIDGE (1:13.50) |
+| [*Night in Venice*](https://github.com/noobsandnerdsgroup/audio/blob/main/Night%20in%20Venice.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | NIGHT SHIFT (0:36.63) |
+| [*Lobby Time*](https://github.com/ivjames/lucky-felt/blob/HEAD/public/audio/lobby-time.m4a) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | NUMBERS (0:23.95) |
+| [*Satiate - only strings*](https://github.com/zuizui46/gbm/blob/main/music/incompetech/satiate-only-strings.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | SNAKE EYES (1:37.51) |
+| [*On Hold for You*](https://github.com/ivjames/lucky-felt/blob/HEAD/public/audio/on-hold-for-you.m4a) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | LATE SHOW (0:45.94) |
+| [*Funeral March for Brass*](https://github.com/noobsandnerdsgroup/audio/blob/main/Funeral%20March%20for%20Brass.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | FUNERAL (1:03.19) |
+| [*Leopard Print Elevator*](https://github.com/zuizui46/gbm/blob/main/music/incompetech/leopard-print-elevator.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | GREASE (0:49.23) |
+| [*J. R. Johnson, Lift Every Voice and Sing*](https://commons.wikimedia.org/wiki/File:Lift_Every_Voice_and_Sing_-_United_States_Navy_Band.opus) | United States Navy Band | Dominio público | CHURCH (2:14.68) |
+| [*Ward, America the Beautiful*](https://commons.wikimedia.org/wiki/File:America_the_Beautiful_%28male_vocalist%29_-_United_States_Navy_Band.opus) | United States Navy Band | Dominio público | CHOIR LOFT (0:49.13) |
+| [*Spy Groove*](https://github.com/zuizui46/gbm/blob/main/music/incompetech/spy-groove.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | DETECTIVE (1:02.08) |
+| [*Night Vigil*](https://github.com/noobsandnerdsgroup/audio/blob/main/Night%20Vigil.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | MIDNIGHT (1:15.46) |
+| [*As I Figure*](https://github.com/ivjames/lucky-felt/blob/HEAD/public/audio/as-i-figure.m4a) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | PARIS (0:46.53) |
+| [*Late Night Radio*](https://github.com/noobsandnerdsgroup/audio/blob/main/Late%20Night%20Radio.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | HOTEL (1:02.03) |
+| [*Study and Relax*](https://github.com/noobsandnerdsgroup/audio/blob/main/Study%20And%20Relax.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | SUNDAY (1:01.71) |
+| [*TybeDour SongMoon 0062*](https://github.com/zuizui46/gbm/blob/main/music/ccmixter/tybedour-tybedour-songmoon-0062.mp3) | TybeDour (ccMixter) | CC0 1.0 | CATHEDRAL (1:00.22) |
+| [*Trio for Piano Violin and Viola*](https://github.com/zuizui46/gbm/blob/main/music/incompetech/trio-for-piano-violin-and-viola.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | COLD WAR (0:15.63) |
+| [*Leopard Print Elevator*](https://github.com/zuizui46/gbm/blob/main/music/incompetech/leopard-print-elevator.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | SMOKE (1:36.93) |
+| [*Private Eye*](https://github.com/noobsandnerdsgroup/audio/blob/main/Private%20Eye.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | KNUCKLES (0:26.26) |
+| [*Midnight Tale*](https://github.com/noobsandnerdsgroup/audio/blob/main/Midnight%20Tale.mp3) | Kevin MacLeod (incompetech.com) | **CC BY 4.0** | THE WOODS (0:21.43) |
 
-[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) y [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) piden **citar al autor**: SAX MAN, ALONE, DESERT, GARDEN y ORGAN.
-Si publicas música con esos cinco, nómbralo. Los de 1913, 1919 y 1922 son libres en Estados Unidos por su fecha.
-El dominio público de una grabación puede variar de un país a otro: si vas a publicar música con ellas, compruébalo en su página.
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) y [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) piden **citar al autor**, también si publicas música con esos discos:
+
+> Contiene fragmentos modificados de música de Kevin MacLeod (incompetech.com), CC BY 4.0, y de "Mellow Piano", de Doxent Zsigmond (ccmixter.org), CC BY 3.0.
+
+CATHEDRAL, CHURCH y CHOIR LOFT no piden nada (los dos últimos son dominio público en Estados Unidos por ser de su gobierno; en otro país, compruébalo).
 
 ## Los instrumentos
 Tocan la capa LEAD.
@@ -45,5 +48,5 @@ Tocan la capa LEAD.
 Si redistribuyes el firmware, cita a jlearman y conserva el aviso MIT. Para la música que hagas con el FM-1, la licencia de jRhodes3d dice expresamente que no pide nada.
 
 ## Cambios
-Los compases se recortan, se empalman para que den la vuelta, se afinan a La 440, se frenan (algunos, hasta siete semitonos; HYMN va del revés), pierden los graves, pasan por cinta y se comprimen
+A casi todos se les quitan la batería, el bajo y la voz (`clean.py`). Los compases se recortan, se empalman para que den la vuelta, se afinan a La 440, se frenan (hasta tres semitonos), pierden los graves, pasan por cinta y sala, y se comprimen
 (`picks.py`, `dig.py`, `press.py`, `codec.py`). `dig.py` busca los compases con menos notas y elige los 16 cortes de cada disco.

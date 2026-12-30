@@ -125,7 +125,7 @@
   </form>
 </dialog>
 <footer>
-  <p class="small">GRIMEY is built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments<span class="sr" data-t="newtab"> (opens in a new tab)</span></a>. Built on fm1-base and felucca-bsp. Records: public domain (US Navy Band, US Marine Chamber Orchestra, Musopen, 1913-1922 discs), CC0 (Joni Ikalainen) and CC BY: Serolillo, SERGO.TEL, Torsodog, Karissa Hobbs, Kevin MacLeod (incompetech.com). Instruments: VSCO 2 CE, VCSL and Karoryfer (CC0); jRhodes3d by jlearman (CC BY); FluidR3 / MuseScore_General (MIT).<br>
+  <p class="small">GRIMEY is built on fm1-base and felucca-bsp, from Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments<span class="sr" data-t="newtab"> (opens in a new tab)</span></a>. Built on fm1-base and felucca-bsp. Records: CC BY 4.0: Kevin MacLeod (incompetech.com); CC BY 3.0: Doxent Zsigmond (ccmixter.org); CC0: TybeDour (ccmixter.org); public domain: US Navy Band. Instruments: VSCO 2 CE, VCSL and Karoryfer (CC0); jRhodes3d by jlearman (CC BY); FluidR3 / MuseScore_General (MIT).<br>
     Fonts: Barlow Semi Condensed (SIL OFL 1.1). M-VAVE and FM-1 are trademarks of their respective owners.<br>
     <span data-t="license"></span> <a href="https://github.com/thexbeats90-byte/grimey-fm1" target="_blank" rel="noopener">github.com/thexbeats90-byte/grimey-fm1<span class="sr" data-t="newtab"> (opens in a new tab)</span></a></p>
 </footer>
@@ -1122,7 +1122,7 @@ const log = (t) => {
   if (atEnd) el.scrollTop = el.scrollHeight;
 };
 let image = null, boot = null, res = null;
-const meta = {"version": "0.10", "product": "FM-1_4793001000", "pkg": "../firmware/grimey-0.10.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
+const meta = {"version": "0.11", "product": "FM-1_4793001100", "pkg": "../firmware/grimey-0.11.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
 /* the firmware's own steps around an install (its site's install_app script, or none): before(midi, ui) runs before
    anything is written, may ask (ui.ask) and returns its state, or false to stop there; after(midi, ui, state) once
    the new firmware has started (it waits for it itself). A failure in after is said, the install stays done */

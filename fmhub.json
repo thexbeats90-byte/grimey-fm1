@@ -1,5 +1,5 @@
 {
-  "what": "A sampler for dark, grimy rap loops: 20 very different bars of real recordings (old voices, guitar, organ, duduk, koto, harp, orchestra), slowed and chopped. The keys play the chops, a knob sets the pitch, and what you play can be recorded into the loop. Four tape effects. No drums, no bass.",
+  "what": "A sampler for dark, grimy rap loops: 20 bars of jazz, soul and film music (sax, brass, piano, Hammond, vibes, guitar, strings, voices), slowed and chopped. The keys play the chops, a knob sets the pitch, and what you play can be recorded into the loop. Four tape effects. No drums, no bass.",
   "author": "thexbeats90-byte",
   "kinds": [
     "synth"
@@ -8,5 +8,5 @@
   "cheat": "https://github.com/thexbeats90-byte/grimey-fm1/blob/main/docs/MANUAL.md",
   "image": "docs/img/hub-card.png",
   "color": "#E05C30",
-  "sounds": "licensed: recordings that are public domain, CC0 or CC BY (Serolillo, SERGO.TEL, Torsodog, Karissa Hobbs, Kevin MacLeod); instruments CC0 (VSCO 2 CE, VCSL, Karoryfer), CC BY 4.0 (jRhodes3d by jlearman) and MIT (FluidR3 / MuseScore_General). All listed in crate/SOUNDS.md"
+  "sounds": "licensed: recordings that are public domain, CC0 or CC BY (Kevin MacLeod, Doxent Zsigmond, TybeDour, US Navy Band); instruments CC0 (VSCO 2 CE, VCSL, Karoryfer), CC BY 4.0 (jRhodes3d by jlearman) and MIT (FluidR3 / MuseScore_General). All listed in crate/SOUNDS.md"
 }

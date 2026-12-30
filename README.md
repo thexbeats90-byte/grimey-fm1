@@ -1,12 +1,12 @@
 # grimey-fm1
 
 Firmware para el M-VAVE FM-1 que genera samples melódicos oscuros para una SP-404 MKII por línea. Sin batería ni bajo.
-Es un sampler: 20 "discos" muy distintos, cortados de grabaciones reales de uso libre, que frena, corta e invierte. Las teclas tocan el sample ya chopeado; un knob cambia el tono, y lo que tocas se puede grabar en el loop.
+Es un sampler: 20 "discos" muy distintos, cortados de grabaciones de uso libre con el sonido de lo que samplean Daringer, Havoc o The Alchemist (jazz, soul, música de cine), que frena, corta e invierte. Las teclas tocan el sample ya chopeado; un knob cambia el tono, y lo que tocas se puede grabar en el loop.
 Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md](docs/MANUAL.md). Por qué suena así: [docs/ANALISIS.md](docs/ANALISIS.md).
 
 **Probar en el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/>
 
-**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta10.fwsc` es
+**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta11.fwsc` es
 una beta que **todavía no se ha instalado en ningún FM-1 real**: puede fallar, y es bajo tu responsabilidad.
 Ocupa casi toda la memoria: al instalarla **se borra lo que otros firmwares tengan guardado**. Haz antes una copia.
 

@@ -32,10 +32,10 @@ static int pct(uint32_t *s, uint32_t p) { return rn(s, 100) < p; }
 #define NDIG 5
 typedef struct { uint8_t rec[NDIG], plo, phi, cut, vinyl, room, dist, tape, echo, width, chop, repeat, reverse, holes, swing, flip, lead, stab; } style_t;
 static const style_t STY[NSTYLE] = {                      /* the records it digs for, how far it slows them, its sound */
-    {{R_SPANISH_KEY, R_VIGIL, R_SAX_MAN, R_BLACK_GLOVES, R_STASH}, 8, 11, 86, 24, 30, 14, 26, 10, 35, 30, 6, 6, 8, 57, 45, 20, 25},
-    {{R_CANTINA, R_LOUNGE, R_CHURCH, R_REVIVAL, R_ALONE}, 8, 11, 90, 30, 34, 10, 30, 14, 45, 12, 0, 8, 4, 58, 20, 15, 15},
-    {{R_PENTHOUSE, R_WIDOW, R_OPERA, R_COURTROOM, R_HYMN}, 9, 12, 94, 26, 30, 6, 22, 18, 50, 0, 0, 0, 0, 55, 10, 15, 10},
-    {{R_DESERT, R_GARDEN, R_KINGPIN, R_BACK_ROOM, R_ORGAN}, 7, 11, 92, 20, 26, 28, 36, 12, 40, 50, 18, 18, 20, 56, 30, 15, 35}};
+    {{R_STAIRWELL, R_THE_BRIDGE, R_NIGHT_SHIFT, R_NUMBERS, R_SNAKE_EYES}, 8, 11, 86, 24, 30, 14, 26, 10, 35, 30, 6, 6, 8, 57, 45, 20, 25},
+    {{R_LATE_SHOW, R_FUNERAL, R_GREASE, R_CHURCH, R_CHOIR_LOFT}, 8, 11, 90, 30, 34, 10, 30, 14, 45, 12, 0, 8, 4, 58, 20, 15, 15},
+    {{R_DETECTIVE, R_MIDNIGHT, R_PARIS, R_HOTEL, R_SUNDAY}, 9, 12, 94, 26, 30, 6, 22, 18, 50, 0, 0, 0, 0, 55, 10, 15, 10},
+    {{R_CATHEDRAL, R_COLD_WAR, R_SMOKE, R_KNUCKLES, R_THE_WOODS}, 7, 11, 92, 20, 26, 28, 36, 12, 40, 50, 18, 18, 20, 56, 30, 15, 35}};
 
 int gr_ntimb(int lay) { return lay == L_LOOP ? NREC : lay == L_GHOST ? NGHOST : lay == L_LEAD ? NINST : lay == L_STAB ? 4 : NDUST; }
 static float ratio(const loop_t *l) { return fm_exp2f(((float)l->pitch - 12.0f + ((float)l->tune - 50.0f) / 100.0f) / 12.0f); }

@@ -2,8 +2,8 @@
 
 ![Inicio](img/splash.png) ![Los cuatro efectos](img/fx.png) ![La página TAKE](img/take.png)
 
-GRIMEY es un sampler con su propia caja de discos: 20 trozos de dos compases sacados de grabaciones reales: voces de discos de
-pizarra, guitarras, órgano, duduk, koto, arpa, cuartetos y orquestas. El FM-1 elige un disco, lo frena y lo reparte ya cortado por el teclado.
+GRIMEY es un sampler con su propia caja de discos: 20 trozos de dos compases sacados de grabaciones reales: saxo, metales,
+piano de jazz, Hammond, vibráfono, guitarras, cuerdas y voces, sin su batería ni su bajo. El FM-1 elige un disco, lo frena y lo reparte ya cortado por el teclado.
 
 ## Empezar
 | Control | Qué hace |
@@ -51,11 +51,11 @@ Cada estilo tiene sus cinco discos; con PRESETS puedes poner cualquiera en cualq
 
 | QUEENS | BUFFALO | LOOP | BRUTAL |
 | --- | --- | --- | --- |
-| **SPANISH KEY**: guitarra española | **CANTINA**: Gardel y guitarras, 1919 | **PENTHOUSE**: arpa y cuerdas | **DESERT**: duduk |
-| **VIGIL**: chelo solo | **LOUNGE**: cantante y banda | **WIDOW**: cuerdas de entierro | **GARDEN**: koto |
-| **SAX MAN**: saxo tenor | **CHURCH**: voces, lentas | **OPERA**: soprano y orquesta | **KINGPIN**: orquesta, un solo acorde |
-| **BLACK GLOVES**: cuerdas pellizcadas | **REVIVAL**: coro de 1922, muy lento | **COURTROOM**: orquesta con trémolo | **BACK ROOM**: quinteto de tango, 1913 |
-| **STASH**: cuarteto, apagado | **ALONE**: una voz sola | **HYMN**: cuerdas, un rezo del revés | **ORGAN**: órgano de iglesia |
+| **STAIRWELL**: piano de jazz | **LATE SHOW**: saxo de soul jazz | **DETECTIVE**: cuerdas de policíaca | **CATHEDRAL**: órgano y campanas |
+| **THE BRIDGE**: piano y metales, club de jazz | **FUNERAL**: metales, muy lentos | **MIDNIGHT**: orquesta quieta | **COLD WAR**: violín y piano |
+| **NIGHT SHIFT**: guitarra y saxo | **GREASE**: órgano Hammond | **PARIS**: guitarra con trémolo | **SMOKE**: flauta y órgano |
+| **NUMBERS**: vibráfono | **CHURCH**: voces, lentas | **HOTEL**: vibráfono de madrugada | **KNUCKLES**: metales, cine negro |
+| **SNAKE EYES**: cuerdas de tensión | **CHOIR LOFT**: voz y banda | **SUNDAY**: piano y vientos | **THE WOODS**: guitarra acústica |
 
 ## Las páginas
 Cada botón abre su página y cada página tiene su propio dibujo. Pulsa otra vez el mismo botón para pasar a la siguiente; después de la última
