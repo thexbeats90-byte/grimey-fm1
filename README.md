@@ -6,7 +6,7 @@ Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md
 
 **Probar en el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/>
 
-**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta8.fwsc` es
+**Estado:** compila para el FM-1 y pasa las pruebas en el simulador. `firmware/grimey-fm1-beta9.fwsc` es
 una beta que **todavía no se ha instalado en ningún FM-1 real**: puede fallar, y es bajo tu responsabilidad.
 Ocupa casi toda la memoria: al instalarla **se borra lo que otros firmwares tengan guardado**. Haz antes una copia.
 
