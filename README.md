@@ -10,7 +10,7 @@ Sobre [fm1-base](https://github.com/tidelands/fm1-base). Manual: [docs/MANUAL.md
 una beta que **todavía no se ha instalado en ningún FM-1 real**: puede fallar, y es bajo tu responsabilidad.
 Ocupa casi toda la memoria: al instalarla **se borra lo que otros firmwares tengan guardado**. Haz antes una copia.
 
-**Instalar desde el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/install/> (Chrome o Edge).
+**Instalar desde el navegador:** <https://thexbeats90-byte.github.io/grimey-fm1/install/> (Chrome o Edge). Antes, lee la [guía paso a paso](docs/INSTALAR.md).
 
 ![QUEENS, BUFFALO, LOOP y BRUTAL](docs/img/estilos.png)
 ![FX, MIXER, ARP, SEQ, EDIT y SAVE](docs/img/paginas.png)
